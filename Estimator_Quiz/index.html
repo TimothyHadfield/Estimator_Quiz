@@ -1928,6 +1928,12 @@
             justify-content: space-between;
         }
 
+        .leave-quiz-btn { display: none; margin: 12px auto 0; }
+
+        @media (min-width: 900px) {
+            body:not(.operator-mode) .leave-quiz-btn { display: block; }
+        }
+
         /* Tapped open: the whole question, then the guess and the answer */
         .breakdown-item.open .breakdown-question {
             white-space: normal;
@@ -1956,6 +1962,10 @@
 
         .breakdown-nums .bn-guess { color: #8fa2ff; font-weight: 600; }
         .breakdown-nums .bn-answer { color: white; font-weight: 600; }
+
+        .bd-others .qb-table { margin-top: 6px; }
+
+        .score-breakdown > .day-q-hint { text-align: center; margin: -8px 0 6px; }
 
         .breakdown-item.open .breakdown-detail {
             display: block;
@@ -2884,6 +2894,9 @@
             display: none;
         }
 
+        [role="button"]:focus { outline: none; }
+        [role="button"]:focus-visible { outline: 2px solid #8fa2ff; outline-offset: 2px; }
+
         #ask-dialog button:focus {
             outline: none;
         }
@@ -3206,6 +3219,24 @@
                 grid-template-columns: 1fr;
             }
 
+        }
+
+
+        /* Phone: the answer fits under the question without scrolling, and the results start higher */
+        @media (max-width: 899px) {
+            .test-length-option { padding: 15px 8px; }
+            .result-display { padding: 12px 6px; margin-top: 12px; }
+            .result-display .correct-answer { font-size: 1.15em; margin-bottom: 4px; }
+            .result-display .points-earned { margin-bottom: 6px; }
+            .final-results h2 { font-size: 1.45em; margin-bottom: 4px; }
+            .final-results .final-score { font-size: 2.8em; line-height: 1.2; }
+            .final-results .final-score-label { margin-bottom: 8px; }
+            .final-results .daily-squares { margin-bottom: 10px; }
+            .final-results { padding: 16px; }
+            .final-results .score-breakdown { padding: 12px; margin-bottom: 12px; }
+            #daily-final-buttons .btn { padding: 8px 18px; }
+            #daily-final-after { margin-top: 12px; }
+            .daily-board-title { margin: 18px 0 10px; }
         }
     </style>
 </head>
@@ -3578,9 +3609,9 @@ Population of Tokyo?, 13960000"></textarea>
                 </div>
                 <button class="past-quizzes-btn" onclick="openDailyArchive()">Past quizzes</button>
                 <div class="test-mode-options">
-                    <div class="test-mode-option selected" onclick="selectTestMode('estimation', this)">
+                    <div class="test-mode-option selected" role="button" tabindex="0" onclick="selectTestMode('estimation', this)">
                         <div class="mode-name">Practice test</div>
-                        <div class="mode-desc">Enter your best guess for numerical questions</div>
+                        <div class="mode-desc" id="practice-desc">Enter your best guess for numerical questions</div>
                     </div>
                 </div>
                 <!-- One note at a time (renderHomeNote); hidden when none applies -->
@@ -3597,7 +3628,7 @@ Population of Tokyo?, 13960000"></textarea>
                 <p id="daily-intro-text">5 questions. Everyone gets the same ones today. One try.</p>
 
                 <div class="name-input-container">
-                    <input type="text" id="daily-player-name" name="nickname" autocomplete="nickname" data-lpignore="true" data-1p-ignore placeholder="Enter your name" maxlength="20" onkeypress="if(event.key==='Enter')startDaily()">
+                    <input type="text" id="daily-player-name" aria-label="Your name" name="nickname" autocomplete="nickname" data-lpignore="true" data-1p-ignore placeholder="Enter your name" maxlength="20" onkeypress="if(event.key==='Enter')startDaily()">
                 </div>
 
                 <div class="test-intro-buttons">
@@ -3621,21 +3652,21 @@ Population of Tokyo?, 13960000"></textarea>
                 <h2>Practice test</h2>
 
                 <div class="name-input-container">
-                    <input type="text" id="player-name" name="nickname" autocomplete="nickname" data-lpignore="true" data-1p-ignore placeholder="Enter your name" maxlength="20">
+                    <input type="text" id="player-name" aria-label="Your name" name="nickname" autocomplete="nickname" data-lpignore="true" data-1p-ignore placeholder="Enter your name" maxlength="20">
                 </div>
 
                 <div class="test-length-selection">
                     <h3>Test Length</h3>
                     <div class="test-length-options">
-                        <div class="test-length-option" onclick="selectTestLength(5, this)">
+                        <div class="test-length-option" role="button" tabindex="0" aria-pressed="false" onclick="selectTestLength(5, this)">
                             <span class="length-number">5</span>
                             <span class="length-label">Questions</span>
                         </div>
-                        <div class="test-length-option selected" onclick="selectTestLength(10, this)">
+                        <div class="test-length-option selected" role="button" tabindex="0" aria-pressed="true" onclick="selectTestLength(10, this)">
                             <span class="length-number">10</span>
                             <span class="length-label">Questions</span>
                         </div>
-                        <div class="test-length-option" onclick="selectTestLength(20, this)">
+                        <div class="test-length-option" role="button" tabindex="0" aria-pressed="false" onclick="selectTestLength(20, this)">
                             <span class="length-number">20</span>
                             <span class="length-label">Questions</span>
                         </div>
@@ -3657,7 +3688,7 @@ Population of Tokyo?, 13960000"></textarea>
                 <div class="current-question">
                     <h3 id="current-question-text">Loading question...</h3>
                     <div class="answer-input-container">
-                        <input type="text" inputmode="decimal" autocomplete="off" id="test-answer" placeholder="Your answer" oninput="formatAnswerInput(this)" onkeypress="if(event.key==='Enter')submitAnswer()">
+                        <input type="text" inputmode="decimal" autocomplete="off" id="test-answer" aria-label="Your answer" placeholder="Your answer" oninput="formatAnswerInput(this)" onkeypress="if(event.key==='Enter')submitAnswer()">
                         <div class="answer-scale" id="answer-scale"></div>
                     </div>
                     <!-- Touch screens: our own number keys, so the phone's keyboard never opens -->
@@ -3676,9 +3707,11 @@ Population of Tokyo?, 13960000"></textarea>
                         <button type="button" data-key=".">.</button>
                     </div>
                     <button class="btn btn-primary" id="submit-answer-btn" onclick="submitAnswer()">Submit Answer</button>
-                    <button class="btn btn-success" id="next-question-btn" onclick="nextQuestion()" style="display: none;">Next Question</button>
+                    <button class="btn btn-success" id="next-question-btn" onclick="nextTapped()" style="display: none;">Next Question</button>
                 </div>
-                <div class="result-display" id="result-display">
+                <!-- Laptop has no tabs to leave by -->
+                <button class="past-quizzes-btn leave-quiz-btn" onclick="leaveQuiz()">Leave</button>
+                <div class="result-display" id="result-display" aria-live="polite">
                     <div class="correct-answer">Correct Answer: <span id="correct-answer-value">0</span></div>
                     <div class="points-earned" id="points-earned">+0 points</div>
                     <!-- Feedback for later analysis only: nothing here changes a question or a score -->
@@ -3805,7 +3838,7 @@ Population of Tokyo?, 13960000"></textarea>
     </div>
 
     <!-- Notification -->
-    <div class="notification" id="notification"></div>
+    <div class="notification" id="notification" role="status" aria-live="polite"></div>
 
     <!-- Operator only: switch between operator view and what players see -->
     <button class="view-btn" id="view-btn" onclick="togglePlayerView()">Player view</button>
@@ -3823,12 +3856,12 @@ Population of Tokyo?, 13960000"></textarea>
         <span id="profile-initial" style="display: none;"></span>
     </button>
 
-    <div class="login-modal" id="account-modal" onpointerdown="accountBackdropDown(event)" onclick="accountBackdropClick(event)">
+    <div class="login-modal" id="account-modal" role="dialog" aria-modal="true" aria-label="Account" onpointerdown="accountBackdropDown(event)" onclick="accountBackdropClick(event)">
         <div class="login-modal-content account-panel">
             <h3>Account</h3>
             <div id="account-signed-out">
-                <input type="email" id="account-email" placeholder="Email" autocomplete="email">
-                <input type="password" id="account-password" placeholder="Password" autocomplete="current-password" onkeypress="if(event.key==='Enter')accountSignIn()">
+                <input type="email" id="account-email" aria-label="Email" placeholder="Email" autocomplete="email">
+                <input type="password" id="account-password" aria-label="Password" placeholder="Password" autocomplete="current-password" onkeypress="if(event.key==='Enter')accountSignIn()">
                 <div class="login-modal-buttons">
                     <button class="btn btn-primary" onclick="accountSignIn()">Sign in</button>
                     <button class="btn btn-secondary" onclick="accountCreate()">Create account</button>
@@ -3838,7 +3871,7 @@ Population of Tokyo?, 13960000"></textarea>
             </div>
             <div id="account-signed-in" style="display: none;">
                 <div class="account-email" id="account-email-shown"></div>
-                <input type="text" id="account-name" name="nickname" autocomplete="nickname" data-lpignore="true" data-1p-ignore placeholder="Name" maxlength="20" onchange="accountSaveName()">
+                <input type="text" id="account-name" aria-label="Name" name="nickname" autocomplete="nickname" data-lpignore="true" data-1p-ignore placeholder="Name" maxlength="20" onchange="accountSaveName()">
                 <div class="account-stats" id="account-stats"></div>
                 <h4>Daily history</h4>
                 <ul class="account-list" id="account-daily-list"></ul>
@@ -4422,7 +4455,7 @@ Population of Tokyo?, 13960000"></textarea>
                     `Streak: ${streak} day${streak !== 1 ? 's' : ''} · Played: ${dates.length}`;
                 document.getElementById('account-daily-list').innerHTML = dates.length === 0
                     ? '<li>No daily quizzes yet</li>'
-                    : dates.map(date => `<li class="tappable" onclick="showOnLeaderboard('${date}')"><span>${dailyLabel(date)}</span><span>${dailyScoreText(daily[date])}</span></li>`).join('');
+                    : dates.map(date => `<li class="tappable" role="button" tabindex="0" onclick="showOnLeaderboard('${date}')"><span>${dailyLabel(date)}</span><span>${dailyScoreText(daily[date])}</span></li>`).join('');
 
                 const tests = Object.values((accountData && accountData.tests) || {}).sort((a, b) => b.date - a.date);
                 document.getElementById('account-tests-list').innerHTML = tests.length === 0
@@ -4430,13 +4463,14 @@ Population of Tokyo?, 13960000"></textarea>
                     : tests.map(t => {
                         const label = t.mode === 'compare' ? 'Which is Bigger?' : 'Estimation';
                         const score = t.mode === 'compare' ? `${t.score} / ${t.n}` : `${Math.round(Number(t.score)).toLocaleString('en-US')} (${t.n} Q)`;
-                        return `<li class="tappable" onclick="showOnLeaderboard('practice', ${Number(t.score)}, ${Number(t.n)})"><span>${label} · ${new Date(t.date).toLocaleDateString()}</span><span>${score}</span></li>`;
+                        return `<li class="tappable" role="button" tabindex="0" onclick="showOnLeaderboard('practice', ${Number(t.score)}, ${Number(t.n)})"><span>${label} · ${new Date(t.date).toLocaleDateString()}</span><span>${score}</span></li>`;
                     }).join('');
             }
 
             renderDailyCard();
             renderRecords();
             syncSigninWarning();
+            resendDailyScores();
         }
 
         function openAccountModal() {
@@ -4733,6 +4767,7 @@ Population of Tokyo?, 13960000"></textarea>
         const questionsLoaded = new Promise(resolve => { questionsLoadedResolve = resolve; });
         let dailyLocal = {};       // per-date results kept on this device
         let dailyBoardRef = null;
+        let dailyScoresLoaded = false, recordsLoaded = false;   // "Loading…" until the first answer
         let dailyShown = null;     // date whose results are on screen
 
         function loadDailyLocal() {
@@ -4746,6 +4781,14 @@ Population of Tokyo?, 13960000"></textarea>
         function saveDailyLocal() {
             try { localStorage.setItem('estimatorQuizDaily', JSON.stringify(dailyLocal)); } catch (e) {}
         }
+
+        // Another tab of this site saved a daily: take its copy, so this tab can't overwrite it
+        window.addEventListener('storage', event => {
+            if (event.key !== 'estimatorQuizDaily') return;
+            loadDailyLocal();
+            renderDailyCard();
+            renderRecords();
+        });
 
         function dailyToday() {
             let override = null;
@@ -4799,15 +4842,47 @@ Population of Tokyo?, 13960000"></textarea>
             return streak;
         }
 
+        // Two people on one device: dailies that belong to another account are set aside while this
+        // one is signed in (and come back when that one is), never copied into this account.
+        const DAILY_OTHERS_KEY = 'estimatorQuizDailyOthers';
+        function dailyOwner(entry) {
+            return entry.owner || (String(entry.id || '').startsWith('u_') ? entry.id : null);
+        }
+
+        function keepOwnDailies(me) {
+            let aside = {};
+            try { aside = JSON.parse(localStorage.getItem(DAILY_OTHERS_KEY)) || {}; } catch (e) {}
+            let changed = false;
+            const moved = [];
+            Object.keys(dailyLocal).forEach(date => {
+                const owner = dailyLocal[date] && dailyOwner(dailyLocal[date]);
+                if (!owner || owner === me) return;
+                (aside[owner] = aside[owner] || {})[date] = dailyLocal[date];
+                moved.push(date);
+                changed = true;
+            });
+            const back = aside[me] || {};
+            const returning = Object.keys(back);
+            if (!changed && !returning.length) return false;
+            // Set aside first; only then take them out of this account's view (never lose a result)
+            delete aside[me];
+            try { localStorage.setItem(DAILY_OTHERS_KEY, JSON.stringify(aside)); } catch (e) { return false; }
+            moved.forEach(date => { delete dailyLocal[date]; });
+            returning.forEach(date => { if (!dailyLocal[date] || !dailyLocal[date].done) dailyLocal[date] = back[date]; });
+            return true;
+        }
+
         // Keep this device and the signed-in account in step (results only, never a second board row)
         function syncDailyWithAccount() {
             if (!currentUser || !accountData) return;
             const remote = accountData.daily || {};
-            let changed = false;
+            let changed = keepOwnDailies('u_' + currentUser.uid);
 
             Object.keys(remote).forEach(date => {
                 // The account's copy wins when it differs (e.g. recalculated after a scoring change)
-                if (!dailyLocal[date] || !dailyLocal[date].done || dailyLocal[date].score !== remote[date].score) {
+                const own = dailyLocal[date];
+                if (own && own.done && !dailyOwner(own)) { own.owner = 'u_' + currentUser.uid; changed = true; }
+                if (!own || !own.done || own.score !== remote[date].score) {
                     dailyLocal[date] = Object.assign({ name: accountData.name, id: 'u_' + currentUser.uid }, remote[date], { done: true });
                     changed = true;
                 }
@@ -4817,6 +4892,8 @@ Population of Tokyo?, 13960000"></textarea>
             Object.keys(dailyLocal).forEach(date => {
                 const entry = dailyLocal[date];
                 if (entry.done && !remote[date]) {
+                    entry.owner = 'u_' + currentUser.uid;
+                    saveDailyLocal();
                     dbWrite(database.ref('users/' + currentUser.uid + '/daily/' + date).set(dailyAccountRecord(entry)));
                 }
             });
@@ -4849,23 +4926,33 @@ Population of Tokyo?, 13960000"></textarea>
                 sub.textContent = `${DAILY_LENGTH} questions · same for everyone`;
                 btn.textContent = 'Play';
             }
+            const practice = loadPracticeNow();
+            document.getElementById('practice-desc').textContent = practice
+                ? `Continue · ${practice.answers.length} of ${practice.keys.length} answered`
+                : 'Enter your best guess for numerical questions';
             renderHomeNote();
         }
 
         // A page left open past midnight: the home card and the leaderboard's "Today" move to the
         // new day when the player comes back (never in the middle of a quiz)
         let dailyCardDay = dailyToday();
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState !== 'visible' || testState.isActive) return;
+        function syncDay() {
+            if (testState.isActive) return;
             const today = dailyToday();
             if (dailyCardDay !== today) {
                 const select = document.getElementById('leaderboard-view');
                 if (select.value === dailyCardDay) select.value = '';
+                const intro = document.getElementById('daily-intro');
+                const reopen = intro.style.display === 'block' && dailyIntroDate === dailyCardDay;
+                dailyCardDay = today;
                 renderRecords();
+                if (reopen) openDaily();   // the intro on screen moves to the new day too
             }
-            dailyCardDay = today;
             renderDailyCard();
-        });
+        }
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncDay(); });
+        // A page that stays on screen over midnight
+        setInterval(() => { if (dailyCardDay !== dailyToday()) syncDay(); }, 15000);
 
         // Date-seeded pick, used only when the server says this date has no schedule
         function seededDailyPick(date) {
@@ -4890,22 +4977,33 @@ Population of Tokyo?, 13960000"></textarea>
             return pool.slice(0, DAILY_LENGTH).map(q => ({ key: String(q._key), text: q.text, answer: q.answer }));
         }
 
-        function loadDailyQuestions(date) {
+        function loadDailyQuestions(date, scheduledOnly) {
             if (dailyQuestionCache[date]) return Promise.resolve(dailyQuestionCache[date]);
             return database.ref('daily/' + date).once('value').then(snapshot => {
-                let list;
-                if (snapshot.exists()) {
-                    list = listFromSnapshot(snapshot.val().q).slice(0, DAILY_LENGTH);
-                } else {
-                    list = seededDailyPick(date);
-                }
+                if (snapshot.exists()) return listFromSnapshot(snapshot.val().q).slice(0, DAILY_LENGTH);
+                if (scheduledOnly) throw new Error('No schedule for ' + date);
+                return questionsLoaded.then(() => seededDailyPick(date));   // the pick needs every question
+            }).then(list => {
                 if (list.length < DAILY_LENGTH) throw new Error('Daily quiz has too few questions');
                 dailyQuestionCache[date] = list;
                 return list;
             });
         }
 
+        // The daily only needs its own five questions (multipliers), not the whole 1 MB list:
+        // today's five are fetched before the list starts downloading (see setupFirebaseListeners)
+        const dailyLive = {};   // question key -> live question
+        function preloadDaily() {
+            return loadDailyQuestions(dailyToday(), true).then(list => Promise.all(list.map(item =>
+                database.ref('questions/' + item.key).once('value').then(snap => { if (snap.exists()) dailyLive[item.key] = snap.val(); }))));
+        }
+
+        function liveForDaily(list) {
+            return list.every(item => dailyLive[item.key]) ? Promise.resolve() : questionsLoaded;
+        }
+
         function hideTestScreens() {
+            dailyLoadToken++;
             ['test-mode-selection', 'test-intro', 'daily-intro', 'daily-archive', 'test-question-container', 'final-results'].forEach(id => {
                 document.getElementById(id).style.display = 'none';
             });
@@ -4952,9 +5050,19 @@ Population of Tokyo?, 13960000"></textarea>
         // Today's quiz from the home card, or a past day's from the Past quizzes list
         function openDaily(date, from) {
             if (!accountReady) {
+                // Opens by itself once the sign-in is known, if the player is still on this screen
                 showNotification('Loading…', 'info');
+                const token = ++dailyLoadToken;
+                const screen = document.querySelector('#test-mode-selection, #daily-archive');
+                const started = Date.now();
+                const wait = setInterval(() => {
+                    if (token !== dailyLoadToken || testState.isActive || !screen.offsetParent && !document.getElementById('daily-archive').offsetParent) { clearInterval(wait); return; }
+                    if (accountReady) { clearInterval(wait); openDaily(date, from); }
+                    else if (Date.now() - started > 15000) { clearInterval(wait); showNotification("Can't load the quiz. Check your connection.", 'error'); }
+                }, 100);
                 return;
             }
+            dailyLoadToken++;
             date = date || dailyToday();
             dailyFrom = from || 'home';
             const entry = dailyLocal[date];
@@ -4986,6 +5094,8 @@ Population of Tokyo?, 13960000"></textarea>
                 return;
             }
             try { localStorage.setItem('estimatorQuizName', name); } catch (e) {}
+            // Opened before midnight, started after: today's quiz, not yesterday's
+            if (dailyFrom === 'home' && dailyIntroDate && dailyIntroDate !== dailyToday()) { syncDay(); openDaily(); return; }
             runDaily(dailyIntroDate || dailyToday(), name);
         }
 
@@ -5018,15 +5128,27 @@ Population of Tokyo?, 13960000"></textarea>
                 }
                 // This year's dates drop the year so a played row (score + squares) fits on one line
                 const label = date.slice(0, 4) === today.slice(0, 4) ? dailyLabel(date).replace(/, \d{4}$/, '') : dailyLabel(date);
-                rows.push(`<li onclick="openDaily('${date}', 'archive')"><span class="archive-date">${label}</span>${status}</li>`);
+                rows.push(`<li role="button" tabindex="0" onclick="openDaily('${date}', 'archive')"><span class="archive-date">${label}</span>${status}</li>`);
             }
             document.getElementById('daily-archive-list').innerHTML = rows.join('') || '<li>No past quizzes yet</li>';
             document.getElementById('daily-archive').style.display = 'block';
         }
 
         // Start (or continue) the daily on the normal question screen
+        let dailyLoadToken = 0;
         function runDaily(date, name) {
-            Promise.all([loadDailyQuestions(date), questionsLoaded]).then(([list]) => {
+            // Slow connection: say so; a start that comes too late, or after leaving, is dropped
+            const token = ++dailyLoadToken;
+            const slow = setTimeout(() => { if (token === dailyLoadToken) showNotification('Loading…', 'info'); }, 700);
+            const late = setTimeout(() => {
+                if (token !== dailyLoadToken) return;
+                dailyLoadToken++;
+                showNotification("Can't load the quiz. Check your connection.", 'error');
+            }, 20000);
+            loadDailyQuestions(date).then(list => liveForDaily(list).then(() => list)).then(list => {
+                clearTimeout(slow);
+                clearTimeout(late);
+                if (token !== dailyLoadToken) return;
                 const entry = dailyLocal[date] || { name, pts: [], guesses: [], maxes: [], done: false };
                 // Played after its day (from Past quizzes): kept off the leaderboard and the streak
                 if (!entry.pts.length && date < dailyToday()) entry.late = true;
@@ -5042,7 +5164,7 @@ Population of Tokyo?, 13960000"></textarea>
                 testState.dailyDate = date;
                 testState.currentIndex = entry.pts.length;
                 testState.shuffledQuestions = list.map(item => {
-                    const live = questions.find(q => String(q._key) === String(item.key));
+                    const live = questionByKey(item.key) || dailyLive[item.key];
                     return {
                         id: live ? live.id : 'daily-' + item.key,
                         _key: item.key,
@@ -5074,8 +5196,10 @@ Population of Tokyo?, 13960000"></textarea>
                 document.getElementById('next-question-btn').textContent = 'Next Question';
                 displayCurrentQuestion();
             }).catch(err => {
+                clearTimeout(slow);
+                clearTimeout(late);
                 console.warn('Could not load the daily quiz:', err);
-                showNotification("Can't load today's quiz. Check your connection.", 'error');
+                showNotification("Can't load the quiz. Check your connection.", 'error');
             });
         }
 
@@ -5091,27 +5215,63 @@ Population of Tokyo?, 13960000"></textarea>
 
         function finishDaily() {
             const date = testState.dailyDate;
-            const entry = dailyLocal[date];
+            if (!dailyLocal[date].done) recordDaily();
             testState.isActive = false;
             testState.isDaily = false;
+            showDailyResults(date);
+        }
 
+        // The day is done: kept on this device, put on the board, and in the account
+        function recordDaily() {
+            const date = testState.dailyDate;
+            const entry = dailyLocal[date];
             entry.score = Math.round(testState.totalScore * 10) / 10;
             entry.max = entry.maxes.reduce((sum, m) => sum + m, 0);
             entry.done = true;
             entry.id = currentUser ? 'u_' + currentUser.uid : database.ref('dailyScores/' + date).push().key;
+            if (!entry.late) entry.unsent = true;
             saveDailyLocal();
 
             // One row on today's board, with each answer so others can tap it open. A signed-in
             // player who already has one is refused by the rules. Past-day plays stay off the board.
-            if (!entry.late) {
-                database.ref('dailyScores/' + date + '/' + entry.id).set({ name: entry.name, score: entry.score, pts: entry.pts, g: entry.guesses })
-                    .catch(err => console.warn('Daily score not saved:', err));
-            }
+            if (!entry.late) sendDailyScore(date);
             if (currentUser) {
                 dbWrite(database.ref('users/' + currentUser.uid + '/daily/' + date).set(dailyAccountRecord(entry)));
             }
+        }
 
-            showDailyResults(date);
+        // Marked unsent on this device until the database has it, so a score finished without a
+        // connection goes up on a later visit instead of being lost
+        const dailySending = {};
+        function sendDailyScore(date) {
+            const entry = dailyLocal[date];
+            if (dailySending[date]) return;
+            dailySending[date] = true;
+            const settled = () => {
+                delete dailySending[date];
+                const now = dailyLocal[date];
+                if (now && now.unsent) { delete now.unsent; saveDailyLocal(); }
+            };
+            database.ref('dailyScores/' + date + '/' + entry.id).set({ name: entry.name, score: entry.score, pts: entry.pts, g: entry.guesses })
+                .then(settled, err => {
+                    console.warn('Daily score not saved:', err);
+                    settled();   // refused by the rules: the player already has a row
+                });
+        }
+
+        function resendDailyScores() {
+            if (!dailyScoresLoaded || !accountReady) return;
+            Object.keys(dailyLocal).forEach(date => {
+                const entry = dailyLocal[date];
+                if (!entry || !entry.unsent || !entry.done || entry.late || !entry.id || dailySending[date]) return;
+                if ((dailyScoresAll[date] || {})[entry.id]) {   // it did arrive
+                    delete entry.unsent;
+                    saveDailyLocal();
+                    return;
+                }
+                if (entry.id.startsWith('u_') && !(currentUser && entry.id === 'u_' + currentUser.uid)) return;
+                sendDailyScore(date);
+            });
         }
 
         function showDailyResults(date) {
@@ -5138,9 +5298,12 @@ Population of Tokyo?, 13960000"></textarea>
             breakdown.innerHTML = '<h3>Question Breakdown</h3>';
             loadDailyQuestions(date).then(list => {
                 if (dailyShown !== date) return;
-                breakdown.innerHTML = '<h3>Question Breakdown</h3>' + list.map((item, i) =>
-                    breakdownItemHtml(i, item.text, entry.guesses[i], item.answer, entry.pts[i] || 0, item.key)).join('');
-            }).catch(() => {});
+                breakdown.innerHTML = '<h3>Question Breakdown</h3><div class="day-q-hint" id="others-hint">Tap a question to see everyone\'s guesses</div>' + list.map((item, i) =>
+                    breakdownItemHtml(i, item.text, entry.guesses[i], item.answer, entry.pts[i] || 0, item.key, '', `<div class="bd-others" data-i="${i}"></div>`)).join('');
+                fillResultOthers();
+            }).catch(() => {
+                if (dailyShown === date) breakdown.innerHTML = '<h3>Question Breakdown</h3><p class="detail-note">Couldn\'t load the questions.</p>';
+            });
 
             if (dailyBoardRef) dailyBoardRef.off();
             dailyBoardRef = database.ref('dailyScores/' + date).orderByChild('score').limitToLast(50);
@@ -5177,6 +5340,29 @@ Population of Tokyo?, 13960000"></textarea>
             renderDailyCard();
         }
 
+        // Daily results: a question tapped open also lists what everyone else guessed that day
+        // (leaderboard rows already loaded; redrawn when a score comes in, open questions stay open)
+        function fillResultOthers() {
+            const date = dailyShown;
+            const boxes = date ? document.querySelectorAll('#score-breakdown .bd-others') : [];
+            if (!boxes.length) return;
+            const own = dailyLocal[date] || {};
+            const myKey = currentUser ? 'u_' + currentUser.uid : null;
+            const max = own.maxes || [];
+            let any = false;
+            boxes.forEach(box => {
+                const i = Number(box.dataset.i);
+                const rows = questionBreakdownRows(dailyScoresAll[date], i, myKey, [own.id].filter(Boolean)).filter(row => !row.mine);
+                if (rows.length) any = true;
+                const html = rows.length ? '<table class="qb-table"><tbody>' + rows.map(row => `<tr><td class="qb-name">${escapeHtml(row.name)}</td>`
+                    + `<td>${row.g === null ? '–' : shortNumber(row.g)}</td>`
+                    + `<td class="qb-pts" style="color: ${scoreColor(row.p / (max[i] || 1000))}">${Math.round(row.p).toLocaleString('en-US')}</td></tr>`).join('') + '</tbody></table>' : '';
+                if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; }
+            });
+            const hint = document.getElementById('others-hint');
+            if (hint) hint.style.display = any ? '' : 'none';
+        }
+
         function dailyShareText(date) {
             const entry = dailyLocal[date];
             // The link goes first, without "https://" and with a comma right after it, so iPhone
@@ -5204,7 +5390,7 @@ Population of Tokyo?, 13960000"></textarea>
 
         // One row of a question breakdown. Tapping it opens the full question with the guess and answer.
         // Row shows the question's short title; tapped open, the full question, the guess and the answer.
-        function breakdownItemHtml(i, text, guess, answer, points, key, meta) {
+        function breakdownItemHtml(i, text, guess, answer, points, key, meta, more) {
             const fraction = points / dailyQuestionMax(text);
             const pointsClass = fraction >= 0.8 ? 'good' : fraction >= 0.4 ? 'medium' : 'bad';
             const hasGuess = typeof guess === 'number';
@@ -5216,7 +5402,7 @@ Population of Tokyo?, 13960000"></textarea>
             const extra = [shortened ? `Guess ${hasGuess ? fullNumber(guess) : '–'} · Answer ${fullNumber(answer)}` : '', miss, meta || '']
                 .filter(Boolean).join(' · ');
             return `
-                <div class="breakdown-item" onclick="this.classList.toggle('open')">
+                <div class="breakdown-item" role="button" tabindex="0" onclick="this.classList.toggle('open')">
                     <div class="breakdown-row">
                         <span class="breakdown-question">${i + 1}. ${escapeHtml(title || text)}</span>
                         <span class="breakdown-points ${pointsClass}">+${Math.round(points).toLocaleString('en-US')}</span>
@@ -5225,6 +5411,7 @@ Population of Tokyo?, 13960000"></textarea>
                     <div class="breakdown-detail">
                         ${title ? `<div class="breakdown-full">${escapeHtml(text)}</div>` : ''}
                         ${extra}
+                        ${more || ''}
                     </div>
                 </div>
             `;
@@ -5258,7 +5445,7 @@ Population of Tokyo?, 13960000"></textarea>
         function questionTitle(key) {
             if (key === undefined || key === null) return '';
             const question = questions.find(q => String(q._key) === String(key));
-            return question && question.title ? String(question.title) : '';
+            const live = question || dailyLive[key]; return live && live.title ? String(live.title) : '';
         }
 
         function shareDaily() {
@@ -5826,10 +6013,64 @@ Population of Tokyo?, 13960000"></textarea>
 
         // ===== TEST FUNCTIONALITY =====
 
+        // A practice test in progress is kept on this device, so a reload (or a phone dropping the
+        // tab) doesn't lose it: home offers to continue. Leaving or finishing it clears the copy.
+        const PRACTICE_NOW_KEY = 'estimatorQuizPracticeNow';
+
+        function savePracticeNow() {
+            if (!testState.isActive || testState.isDaily || !testState.answers.length) return;
+            try {
+                localStorage.setItem(PRACTICE_NOW_KEY, JSON.stringify({ name: testState.playerName, t: Date.now(),
+                    keys: testState.shuffledQuestions.map(q => String(q._key)),
+                    answers: testState.answers.map(a => ({ g: a.userAnswer, a: a.correctAnswer, p: a.points, b: a.multiplier })) }));
+            } catch (e) {}
+        }
+
+        function clearPracticeNow() {
+            try { localStorage.removeItem(PRACTICE_NOW_KEY); } catch (e) {}
+        }
+
+        // The saved test (kept for a week), or null
+        function loadPracticeNow() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(PRACTICE_NOW_KEY));
+                if (saved && Array.isArray(saved.keys) && Array.isArray(saved.answers) && saved.answers.length
+                    && saved.answers.length <= saved.keys.length && Date.now() - saved.t < 7 * 86400000) return saved;
+            } catch (e) {}
+            return null;
+        }
+
+        function resumePractice(saved) {
+            const list = saved.keys.map(questionByKey);
+            if (list.some(q => !q)) {   // a question was removed since
+                clearPracticeNow();
+                renderDailyCard();
+                return false;
+            }
+            testState.playerName = saved.name;
+            testState.shuffledQuestions = list;
+            testState.answers = saved.answers.map((a, i) => ({ key: list[i]._key, question: list[i].text,
+                userAnswer: a.g, correctAnswer: a.a, points: a.p, multiplier: a.b }));
+            testState.currentIndex = saved.answers.length;
+            testState.totalScore = saved.answers.reduce((sum, a) => sum + a.p, 0);
+            testState.isActive = true;
+            testState.selectedCategory = 'all';
+            testState.isDaily = false;
+            if (testState.currentIndex >= list.length) { finishTest(); return true; }
+            hideTestScreens();
+            document.getElementById('test-question-container').style.display = 'block'; document.body.classList.add('answering');
+            document.getElementById('test-categories').textContent = '';
+            document.getElementById('next-question-btn').textContent = 'Next Question';
+            displayCurrentQuestion();
+            return true;
+        }
+
         function selectTestLength(length, element) {
             selectedTestLength = length;
-            document.querySelectorAll('.test-length-option').forEach(opt => opt.classList.remove('selected'));
-            element.classList.add('selected');
+            document.querySelectorAll('.test-length-option').forEach(opt => {
+                opt.classList.toggle('selected', opt === element);
+                opt.setAttribute('aria-pressed', String(opt === element));
+            });
         }
 
         function startTest() {
@@ -5844,12 +6085,24 @@ Population of Tokyo?, 13960000"></textarea>
             const availableQuestions = questions.filter(q => q.pool !== 'daily');
 
             if (availableQuestions.length === 0) {
-                showNotification('No questions available yet!', 'error');
+                showNotification('Loading…', 'info');
                 return;
             }
+            try { localStorage.setItem('estimatorQuizName', name); } catch (e) {}
+            clearPracticeNow();
 
             // Filter out questions that have already been asked (unless all have been asked)
             let unansweredQuestions = availableQuestions.filter(q => !askedQuestionIds.includes(q.id));
+
+            // Fewer left than the test needs: use those and fill up from the start of a new cycle
+            let refill = [];
+            if (unansweredQuestions.length > 0 && unansweredQuestions.length < selectedTestLength) {
+                refill = shuffleArray(availableQuestions.filter(q => askedQuestionIds.includes(q.id)))
+                    .slice(0, selectedTestLength - unansweredQuestions.length);
+                const inPool = new Set(availableQuestions.map(q => q.id));
+                askedQuestionIds = askedQuestionIds.filter(id => !inPool.has(id));
+                saveAskedQuestions();
+            }
 
             // If all questions have been asked, reset the pool
             if (unansweredQuestions.length === 0) {
@@ -5861,7 +6114,7 @@ Population of Tokyo?, 13960000"></textarea>
 
             testState.playerName = name;
             testState.currentIndex = 0;
-            testState.shuffledQuestions = shuffleArray(unansweredQuestions).slice(0, selectedTestLength);
+            testState.shuffledQuestions = shuffleArray(unansweredQuestions).slice(0, selectedTestLength).concat(refill);
             testState.answers = [];
             testState.totalScore = 0;
             testState.isActive = true;
@@ -5964,9 +6217,19 @@ Population of Tokyo?, 13960000"></textarea>
             const answerInput = document.getElementById('test-answer');
             const userAnswer = parseFloat(answerInput.value.replace(/,/g, ''));
 
-            if (isNaN(userAnswer)) {
+            if (!isFinite(userAnswer)) {
                 showNotification('Please enter a number', 'error');
                 return;
+            }
+            if (!testState.isActive || testState.answers.length !== testState.currentIndex) return;   // already answered
+            // Same daily answered meanwhile in another tab or on another device: carry on from there
+            if (testState.isDaily) {
+                const entry = dailyLocal[testState.dailyDate];
+                if (entry && (entry.done || (entry.pts || []).length > testState.currentIndex)) {
+                    showNotification('Answered in another window', 'info');
+                    runDaily(testState.dailyDate, entry.name);
+                    return;
+                }
             }
 
             const question = testState.shuffledQuestions[testState.currentIndex];
@@ -6028,7 +6291,13 @@ Population of Tokyo?, 13960000"></textarea>
             });
 
             testState.totalScore += points;
-            if (testState.isDaily) saveDailyProgress();
+            if (testState.isDaily) {
+                saveDailyProgress();
+                // The score counts from the last answer on, even if "See Results" is never tapped
+                if (testState.answers.length >= DAILY_LENGTH) recordDaily();
+            } else {
+                savePracticeNow();
+            }
 
             const miss = missText(userAnswer, Number(correctAnswer), question.text);
             document.getElementById('correct-answer-value').textContent = formatNumber(correctAnswer) + (miss ? ` (${miss})` : '');
@@ -6058,6 +6327,16 @@ Population of Tokyo?, 13960000"></textarea>
                 nextBtn.textContent = 'See Results';
                 nextBtn.style.display = 'inline-block';
             }
+            answeredAt = Date.now();
+            // Laptop: Enter goes on to the next question
+            if (!TOUCH_KEYS) document.getElementById('next-question-btn').focus({ preventScroll: true });
+        }
+
+        // "Next" appears where Submit was: a double tap on Submit must not skip the answer
+        let answeredAt = 0;
+        function nextTapped() {
+            if (Date.now() - answeredAt < 400) return;
+            nextQuestion();
         }
 
         function calculatePoints(userAnswer, correctAnswer, multiplier = 1, questionText = '') {
@@ -6111,6 +6390,8 @@ Population of Tokyo?, 13960000"></textarea>
         }
 
         function nextQuestion() {
+            // A daily can end while its last answer is on screen (finished in another tab)
+            if (testState.isDaily && testState.answers.length <= testState.currentIndex) return;
             testState.currentIndex++;
 
             if (testState.currentIndex >= testState.shuffledQuestions.length) {
@@ -6127,6 +6408,7 @@ Population of Tokyo?, 13960000"></textarea>
                 return;
             }
             testState.isActive = false;
+            clearPracticeNow();
 
             const newRecord = {
                 id: Date.now().toString(),
@@ -6170,6 +6452,7 @@ Population of Tokyo?, 13960000"></textarea>
         }
 
         function resetTest() {
+            if (testState.isActive && !testState.isDaily) clearPracticeNow();   // left on purpose
             testState.isActive = false;
             testState.isDaily = false;
             dailyShown = null;
@@ -6178,6 +6461,7 @@ Population of Tokyo?, 13960000"></textarea>
             // Show mode selection, hide everything else
             hideTestScreens();
             document.getElementById('test-mode-selection').style.display = 'block';
+            syncDay();
             renderDailyCard();
             document.getElementById('player-name').value = '';
             document.getElementById('next-question-btn').textContent = 'Next Question';
@@ -6185,10 +6469,9 @@ Population of Tokyo?, 13960000"></textarea>
             // Reset test length selection to default (10)
             selectedTestLength = 10;
             document.querySelectorAll('#test-intro .test-length-option').forEach(opt => {
-                opt.classList.remove('selected');
-                if (opt.querySelector('.length-number').textContent === '10') {
-                    opt.classList.add('selected');
-                }
+                const ten = opt.querySelector('.length-number').textContent === '10';
+                opt.classList.toggle('selected', ten);
+                opt.setAttribute('aria-pressed', String(ten));
             });
         }
 
@@ -6965,7 +7248,8 @@ Population of Tokyo?, 13960000"></textarea>
         function addToPracticeLog(answers) {
             const log = loadPracticeLog();
             const t = Date.now();
-            answers.forEach(a => log.push({ k: String(a.key), g: a.userAnswer, p: a.points, a: Number(a.correctAnswer), t }));
+            const u = currentUser ? currentUser.uid : undefined;   // whose answers, on a shared device
+            answers.forEach(a => log.push({ k: String(a.key), g: a.userAnswer, p: a.points, a: Number(a.correctAnswer), t, u }));
             try { localStorage.setItem(PRACTICE_LOG_KEY, JSON.stringify(log.slice(-2000))); } catch (e) {}
         }
 
@@ -7098,7 +7382,7 @@ Population of Tokyo?, 13960000"></textarea>
                     seen.add(`${a.k}|${a.g}`);
                     answers.push(practiceAnswer(a));
                 }));
-                (as ? [] : loadPracticeLog()).forEach(a => { if (!seen.has(`${a.k}|${a.g}`)) answers.push(practiceAnswer(a)); });
+                (as ? [] : loadPracticeLog()).filter(a => !a.u || (currentUser && a.u === currentUser.uid)).forEach(a => { if (!seen.has(`${a.k}|${a.g}`)) answers.push(practiceAnswer(a)); });
                 return answers.filter(a => a && isFinite(a.p));
             });
         }
@@ -7266,7 +7550,7 @@ Population of Tokyo?, 13960000"></textarea>
             }
             summary.innerHTML = `Best at <strong>${rows[0].label}</strong>. Hardest: <strong>${rows[rows.length - 1].label}</strong>.`;
             document.getElementById('you-strengths').innerHTML = rows.map(r => `
-                <div class="you-bar-row you-tap" data-you="group:${r.id}" onclick="toggleYouDetail('group', '${r.id}')">
+                <div class="you-bar-row you-tap" role="button" tabindex="0" data-you="group:${r.id}" onclick="toggleYouDetail('group', '${r.id}')">
                     <span>${r.label} <span class="you-bar-n">${r.n}</span></span>
                     <div class="you-bar-track"><div class="you-bar-fill" style="width: ${Math.max(2, r.avg / 10)}%; background: ${scoreColor(r.avg / 1000)}"></div></div>
                     <span class="you-bar-value" style="color: ${scoreColor(r.avg / 1000)}">${Math.round(r.avg)}</span>
@@ -7341,6 +7625,8 @@ Population of Tokyo?, 13960000"></textarea>
 
         function leaderboardRows(rows, emptyTitle, emptyText) {
             if (rows.length === 0) {
+                leaderboardShown = [];
+                if (!dailyScoresLoaded) return '<div class="no-records"><p>Loading…</p></div>';
                 return `<div class="no-records"><h3>${emptyTitle}</h3><p>${emptyText}</p></div>`;
             }
             leaderboardShown = rows;
@@ -7350,7 +7636,7 @@ Population of Tokyo?, 13960000"></textarea>
                 const medal = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
                 const tappable = row.detail ? 'tappable' : '';
                 return `
-                    <li class="leaderboard-item ${medal} ${row.mine ? 'mine' : ''} ${tappable} ${i === focus ? 'flash' : ''}" ${row.detail ? `onclick="toggleLeaderboardDetail(this, ${i})"` : ''}>
+                    <li class="leaderboard-item ${medal} ${row.mine ? 'mine' : ''} ${tappable} ${i === focus ? 'flash' : ''}" ${row.detail ? `role="button" tabindex="0" onclick="toggleLeaderboardDetail(this, ${i})"` : ''}>
                         <span class="rank ${medal}">#${i + 1}</span>
                         <div class="leaderboard-info">
                             <div class="leaderboard-name">${escapeHtml(String(row.name))}</div>
@@ -7440,7 +7726,12 @@ Population of Tokyo?, 13960000"></textarea>
             if (view === 'average' || view === 'practice') { link.style.display = 'none'; return; }
             const entry = dailyLocal[view];
             link.textContent = entry && entry.done ? 'Your results' : view === dailyToday() ? "Play today's quiz" : 'Play this quiz';
-            link.onclick = () => {
+            link.onclick = async () => {
+                if (testState.isActive) {
+                    // The board is beside the quiz on a laptop
+                    if (!testState.isDaily && !await confirmLeaveTest()) return;
+                    resetTest();
+                }
                 switchTab('test');
                 if (entry && entry.done) {
                     dailyFrom = view === dailyToday() ? 'home' : 'archive';
@@ -7529,7 +7820,7 @@ Population of Tokyo?, 13960000"></textarea>
             // Each cell opens that question's breakdown (once you've finished this day's quiz)
             const openOk = breakdownAllowed(dailyLocal[view], operatorSignedIn);
             box.classList.toggle('open-ok', openOk);
-            box.innerHTML = avgs.map((q, i) => `<div class="day-q-cell" title="${q.n} player${q.n !== 1 ? 's' : ''}" onclick="openQuestionBreakdown('${view}', ${i})">`
+            box.innerHTML = avgs.map((q, i) => `<div class="day-q-cell" role="button" tabindex="0" title="${q.n} player${q.n !== 1 ? 's' : ''}" onclick="openQuestionBreakdown('${view}', ${i})">`
                 + `<div class="day-q-avg" style="color: ${q.n ? scoreColor(q.avg / 1000) : '#999'}">${q.n ? Math.round(q.avg).toLocaleString('en-US') : '–'}</div>`
                 + `<div class="you-num-label">Q${i + 1}</div></div>`).join('')
                 + (openOk ? '<div class="day-q-hint">Tap a question to see everyone\'s guesses</div>' : '');
@@ -7626,6 +7917,7 @@ Population of Tokyo?, 13960000"></textarea>
         }
 
         function renderRecords() {
+            fillResultOthers();
             renderRecordsAsPicker();
             renderYou();
             if (qbOpen) renderQuestionBreakdown();   // live updates while a breakdown is open
@@ -7647,6 +7939,14 @@ Population of Tokyo?, 13960000"></textarea>
             select.value = dates.includes(wanted) ? wanted : today;
             syncLeaderboardMode(dates);
             const view = leaderboardView();
+            // Nothing changed on this board: leave it, so a player's opened answers don't fold up
+            // whenever some other data comes in
+            const show = html => {
+                const key = [view, !!(dailyLocal[view] || {}).done, as || '', currentUser ? currentUser.uid : '', html].join('|');
+                if (list.shownKey === key) return;
+                list.shownKey = key;
+                list.innerHTML = html;
+            };
             leaderboardDayLink(view);
             renderDayQuestionAverages(view);
 
@@ -7658,6 +7958,8 @@ Population of Tokyo?, 13960000"></textarea>
                         if (!row || typeof row.score !== 'number') return;
                         const key = id.startsWith('u_') ? id : 'n_' + String(row.name).trim().toLowerCase();
                         const player = players[key] || (players[key] = { name: row.name, total: 0, days: 0, last: '', mine: key === myId });
+                        // Signed out: this device's own rows say which player is you
+                        if (!as && !myId && (dailyLocal[date] || {}).id === id) player.mine = true;
                         player.total += row.score;
                         player.days++;
                         if (date >= player.last) { player.last = date; player.name = row.name; }
@@ -7666,7 +7968,7 @@ Population of Tokyo?, 13960000"></textarea>
                 const rows = Object.values(players)
                     .map(p => ({ name: p.name, score: p.total / p.days, meta: `${p.days} day${p.days !== 1 ? 's' : ''}`, mine: p.mine }))
                     .sort((a, b) => b.score - a.score).slice(0, 50);
-                list.innerHTML = leaderboardRows(rows, 'No scores yet', 'Play the daily quiz to appear here.');
+                show(leaderboardRows(rows, 'No scores yet', 'Play the daily quiz to appear here.'));
                 return;
             }
 
@@ -7677,7 +7979,7 @@ Population of Tokyo?, 13960000"></textarea>
                     .map(([id, row]) => ({ name: row.name, score: row.score, mine: as ? playerKey(id, row) === as : mine.includes(id),
                         detail: { date: view, pts: row.pts || null, g: row.g || null } }))
                     .sort((a, b) => b.score - a.score).slice(0, 50);
-                list.innerHTML = leaderboardRows(rows, 'No scores yet', 'Play the daily quiz to appear here.');
+                show(leaderboardRows(rows, 'No scores yet', 'Play the daily quiz to appear here.'));
                 return;
             }
 
@@ -7685,16 +7987,17 @@ Population of Tokyo?, 13960000"></textarea>
             const filteredRecords = records;
 
             if (filteredRecords.length === 0) {
-                list.innerHTML = `
+                leaderboardShown = [];
+                show(!recordsLoaded ? '<div class="no-records"><p>Loading…</p></div>' : `
                     <div class="no-records">
                         <h3>No records ${filter ? 'for this category' : 'yet'}!</h3>
                         <p>${filter ? 'Try a different filter or complete a test with this category.' : 'Complete a test to appear on the leaderboard.'}</p>
                     </div>
-                `;
+                `);
                 return;
             }
 
-            list.innerHTML = leaderboardRows(filteredRecords.map(record => ({
+            show(leaderboardRows(filteredRecords.map(record => ({
                 name: record.name,
                 score: record.score,
                 max: record.questionsAnswered * 1000,
@@ -7702,7 +8005,7 @@ Population of Tokyo?, 13960000"></textarea>
                 n: record.questionsAnswered,
                 mine: as ? recordKey(record) === as : !!(currentUser && record.uid === currentUser.uid),
                 detail: { answers: record.answers ? listFromSnapshot(record.answers) : null }
-            })), '', '');
+            })), '', ''));
         }
 
         // ===== MULTIPLIER ADJUSTMENT =====
@@ -7777,8 +8080,28 @@ Population of Tokyo?, 13960000"></textarea>
             if (event.key === 'Escape') {
                 closeInfo();
                 closeCalibrate();
+                closeAccountModal();
+                document.getElementById('score-notice').classList.remove('show');
+            }
+            // Rows and cards that act as buttons work with Enter and Space too
+            const target = event.target;
+            if ((event.key === 'Enter' || event.key === ' ') && target.matches && target.matches('[role="button"]:not(button)')) {
+                event.preventDefault();
+                if (target.dispatchEvent) target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
             }
         });
+
+        // A daily keeps its answers and can be continued; a practice test asks first
+        async function leaveQuiz() {
+            if (testState.isDaily) { leaveDailyQuiz(); return; }
+            if (await confirmLeaveTest() && testState.isActive) resetTest();
+        }
+
+        function leaveDailyQuiz() {
+            const archive = dailyFrom === 'archive';
+            resetTest();
+            if (archive) openDailyArchive();
+        }
 
         function confirmLeaveTest() {
             return askConfirm({ title: 'Leave the test?', text: 'Your progress will be lost.', ok: 'Leave', cancel: 'Stay' });
@@ -7823,7 +8146,14 @@ Population of Tokyo?, 13960000"></textarea>
         // Test mode selection
         let selectedTestMode = 'estimation';
 
-        function selectTestMode(mode, element) {
+        function selectTestMode(mode, element, fresh) {
+            const saved = fresh ? null : loadPracticeNow();
+            if (saved) {
+                if (!questions.length) { showNotification('Loading…', 'info'); return; }
+                askConfirm({ title: 'Continue your test?', text: `${saved.answers.length} of ${saved.keys.length} answered.`, ok: 'Continue', cancel: 'New test' })
+                    .then(go => { if (!go || !resumePractice(saved)) selectTestMode(mode, element, true); });
+                return;
+            }
             selectedTestMode = mode;
             document.querySelectorAll('.test-mode-option').forEach(opt => opt.classList.remove('selected'));
             element.classList.add('selected');
@@ -7833,7 +8163,11 @@ Population of Tokyo?, 13960000"></textarea>
 
             document.getElementById('test-intro').style.display = 'block';
             const nameInput = document.getElementById('player-name');
-            if (!nameInput.value) nameInput.value = accountName();
+            if (!nameInput.value) {
+                let lastName = '';
+                try { lastName = cleanName(localStorage.getItem('estimatorQuizName')); } catch (e) {}
+                nameInput.value = accountName() || (nameProblem(lastName) ? '' : lastName);
+            }
         }
 
         function backToModeSelection() {
@@ -7852,24 +8186,23 @@ Population of Tokyo?, 13960000"></textarea>
         }
 
         function formatNumber(num) {
-            if (Math.abs(num) >= 1000000) {
-                return num.toLocaleString();
-            }
-            return num.toString();
+            return fullNumber(num);
         }
 
         function escapeHtml(text) {
             const div = document.createElement('div');
             div.textContent = text;
-            return div.innerHTML;
+            return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');   // safe in attributes too
         }
 
+        let notificationTimer = null;
         function showNotification(message, type = 'info') {
             const notification = document.getElementById('notification');
             notification.textContent = message;
             notification.className = `notification ${type} show`;
 
-            setTimeout(() => {
+            clearTimeout(notificationTimer);   // an older message's timer must not cut this one short
+            notificationTimer = setTimeout(() => {
                 notification.classList.remove('show');
             }, 3000);
         }
@@ -7939,7 +8272,7 @@ Population of Tokyo?, 13960000"></textarea>
         // New feature notes: add {id, text, until} to HOME_NEWS (id must be new; until = last day shown).
         // (var, not const/let: renderDailyCard can run before this point of the script)
         var HOME_NEWS = [
-            { id: 'news-you-stats', text: 'New: Records → You shows your scores and strengths.', until: '2026-11-30' }
+            { id: 'news-others', text: "New: tap a question in your daily results to see everyone's guesses.", until: '2026-12-31' }
         ];
         var NOTES_DISMISSED_KEY = 'estimatorQuizNotesDismissed';
         var homeNoteShown = null;
@@ -8517,7 +8850,7 @@ Population of Tokyo?, 13960000"></textarea>
         // Asked questions are kept local (per device) - this is intentional
         // so each person gets a fresh rotation of questions
         function saveAskedQuestions() {
-            localStorage.setItem('estimatorQuizAskedIds', JSON.stringify(askedQuestionIds));
+            try { localStorage.setItem('estimatorQuizAskedIds', JSON.stringify(askedQuestionIds)); } catch (e) {}
         }
 
         function loadAskedQuestions() {
@@ -8525,6 +8858,7 @@ Population of Tokyo?, 13960000"></textarea>
             if (saved) {
                 try {
                     askedQuestionIds = JSON.parse(saved);
+                    if (!Array.isArray(askedQuestionIds)) askedQuestionIds = [];
                     // Clean up: remove IDs for questions that no longer exist
                     // (only once questions have loaded, or it would wipe the list)
                     if (questions.length > 0) {
@@ -8539,24 +8873,32 @@ Population of Tokyo?, 13960000"></textarea>
 
         // Set up real-time listeners for Firebase data
         function setupFirebaseListeners() {
-            // Listen for questions changes
-            database.ref('questions').on('value', (snapshot) => {
-                const data = snapshot.val();
-                questions = listFromSnapshot(data).filter(q => typeof q === 'object');
-                // Migration: ensure all questions have required fields
-                questions.forEach(q => {
-                    if (q.category === undefined) q.category = '';
-                    if (q.multiplier === undefined) q.multiplier = 1;
-                    if (q.avgPoints === undefined) q.avgPoints = 0;
-                    if (q.avgCount === undefined) q.avgCount = 0;
-                    if (q.reports && !Array.isArray(q.reports)) q.reports = Object.values(q.reports);
-                    if (q.reports) q.reports = q.reports.filter(Boolean);
+            // Today's five questions first, then the whole list
+            let listening = false;
+            const listenQuestions = () => {
+                if (listening) return;
+                listening = true;
+                // Listen for questions changes
+                database.ref('questions').on('value', (snapshot) => {
+                    const data = snapshot.val();
+                    questions = listFromSnapshot(data).filter(q => typeof q === 'object');
+                    // Migration: ensure all questions have required fields
+                    questions.forEach(q => {
+                        if (q.category === undefined) q.category = '';
+                        if (q.multiplier === undefined) q.multiplier = 1;
+                        if (q.avgPoints === undefined) q.avgPoints = 0;
+                        if (q.avgCount === undefined) q.avgCount = 0;
+                        if (q.reports && !Array.isArray(q.reports)) q.reports = Object.values(q.reports);
+                        if (q.reports) q.reports = q.reports.filter(Boolean);
+                    });
+                    renderQuestions();
+                    renderTypes();
+                    renderCalibrate();
+                    questionsLoadedResolve();
                 });
-                renderQuestions();
-                renderTypes();
-                renderCalibrate();
-                questionsLoadedResolve();
-            });
+            };
+            preloadDaily().catch(err => console.warn('Daily not preloaded:', err)).then(listenQuestions);
+            setTimeout(listenQuestions, 2500);
 
             // Listen for categories changes
             database.ref('categories').on('value', (snapshot) => {
@@ -8567,6 +8909,8 @@ Population of Tokyo?, 13960000"></textarea>
             // Daily quiz scores for every day (the leaderboard's day and all-time average views)
             database.ref('dailyScores').on('value', (snapshot) => {
                 dailyScoresAll = snapshot.val() || {};
+                dailyScoresLoaded = true;
+                resendDailyScores();
                 spreadAccountName();
                 renderRecords();
             });
@@ -8575,6 +8919,7 @@ Population of Tokyo?, 13960000"></textarea>
             database.ref('records').on('value', (snapshot) => {
                 const data = snapshot.val();
                 records = listFromSnapshot(data);
+                recordsLoaded = true;
                 // Migration: ensure all records have categories field
                 records.forEach(r => {
                     if (!r.categories) r.categories = ['all'];
