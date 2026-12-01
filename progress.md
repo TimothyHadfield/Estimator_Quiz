@@ -7,6 +7,13 @@ _Last updated 2026-11-05: **re-weight from real answers done and live** (money q
 3. Skim the last 3 entries of `chat.md`.
 
 ## Goal right now
+**2026-12-01 · PLAYER AUDIT (manager's brief), LIVE.** Check `tools/dec-check.mjs`. No scoring, question, rule or stored-data change.
+- **New:** a tapped question in the daily results lists everyone's guesses (`fillResultOthers`, from dailyScoresAll; home note `news-others`).
+- **Daily:** score recorded on the 5th answer (`recordDaily`), not on See Results; unsent scores resent (`entry.unsent`); `syncDay()` handles midnight on screen; starts without the 1 MB `/questions` listener (`preloadDaily`, `liveForDaily`); second tab can't answer the same question.
+- **Shared devices:** `keepOwnDailies` (entry.owner, localStorage `estimatorQuizDailyOthers`): one account's results never copied into another's.
+- **Practice:** survives reload (`estimatorQuizPracticeNow`, "Continue your test?"), name prefilled, short pool refilled to full length.
+- **Small:** double tap on Submit, huge numbers refused, Enter → Next and Leave on laptop, keyboard/screen-reader labels, opened rows stay open, commas in answers, phone answer and results tightened.
+- **Seen, left alone (Tim's):** name splits back on the board (11-08/11-09 "Debra", 11-30 "Autumn Dossey"); all-time ranks one-day players; practice board mixes test lengths.
 **2026-11-06 · TIM'S UX LIST — BUILT AND LIVE (f41b86a)** (Tim 11-06: "let's do the estimator quiz"). 3 builders merged by the manager:
 - **ux-home 21446d6:** one in-site dialog `askConfirm({title, text|html, ok, cancel, danger})` (`#ask-dialog`) replaced all 7 confirm/alert calls; home note box (`HOME_NEWS` list `{id,text,until}`, dismiss in localStorage `estimatorQuizNotesDismissed`; signed-out → sign-in note, daily not done, news, iPhone A2HS tip; none → no box); practice box 200→98px; 🎯 and ⚠ removed (🟩🟨🟥 share squares + ✎✕✓⌫ kept). Check `tools/home-ux-check.mjs` 21/21 (6/17 on old).
 - **ux-records dc1b671:** Day | All-time | Practice switch + ‹ › day arrows; guess (#8fa2ff) + answer (white) under every question title (`breakdownItemHtml` users); Q-tap first-load 690–749 → 90–106 ms (day's questions prefetched when the board shows); Q numbers link-styled + hint; Answer column dropped; compact numbers ≥1M ("13 tril.", 2 sig figs, 3 from 100); sideways sweep 29 → 0 problems at 393/320. Checks `tools/records-ux-check.mjs` 31/31, `tools/sideways-sweep.mjs`. Slow "Back" not reproduced (8–11 ms); `touch-action: manipulation` added.
@@ -137,6 +144,7 @@ _Last updated 2026-11-05: **re-weight from real answers done and live** (money q
 - D1 · 2026-10-09 · GitHub is the source of truth.
 
 ## NOT verified
+- 2026-12-01 audit: real sign-in switching, a real offline resend, VoiceOver and a real iPhone (only stubbed headless checks).
 - 2026-10-15 night: You taps checked headlessly (WebKit 393×659, Chrome 1440×900) with injected 6 days + 40 practice answers, not a real account. Operator wave only under forced `setOperatorMode(true)` with DB writes stubbed: real feedback data, real save/import with pool, a real Swap, a real backup download (file save) never run under Tim's login.
 - 2026-10-15 stats: practice-log write in `finishTest` not run; the local practice log isn't updated by `tools/rescore.cjs`.
 - 2026-10-14: signed-in notice/links only under claude-test; titles not read by a person; multiplier ranges are an AI's guess.
@@ -156,7 +164,7 @@ _Last updated 2026-11-05: **re-weight from real answers done and live** (money q
 ## Map
 - `Estimator_Quiz/index.html` · the whole app (~7,500 lines). Firebase compat SDK 9.22.0. Tabs via `switchTab()`: info, types, questions, stats, calibrate (operator/accounts), test, records. Sections marked `// ===== NAME =====`.
 - `database.rules.json` · RTDB rules (deploy separately). `firebase.json`, `.firebaserc`.
-- `tools/` · `make-daily-schedule.mjs`, `rescore.cjs`, `reweight.cjs`, `scoring-check.cjs`, `verify-live.mjs`, `fresh-check.mjs`, `daily-check.mjs` (headless checks, writes stubbed).
+- `tools/` · `make-daily-schedule.mjs`, `rescore.cjs`, `reweight.cjs`, `scoring-check.cjs`, `verify-live.mjs`, `fresh-check.mjs`, `daily-check.mjs`, `dec-check.mjs` (headless checks, writes stubbed).
 - `docs/` · plans (`daily-and-accounts-plan.md`, `stats-plan.md`), `question-rubric.md`, `question-review-2026-10-15.json`, `archive/`.
 - Tests: no test suite. Headless checks with Playwright (WebKit + Chrome) and `~/.claude/tools/phone-view.mjs`.
 - Live: https://timothyhadfield.github.io/Estimator_Quiz/ (forwards to `/Estimator_Quiz/Estimator_Quiz/`) · GitHub Pages, push redeploys.

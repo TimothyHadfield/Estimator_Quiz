@@ -53,6 +53,8 @@ try {
         await p.fill('#player-name', 'dec check');
         await p.locator('.test-length-option').first().click();
         await p.evaluate(() => startTest());
+        await p.evaluate(() => { document.getElementById('current-question-text').textContent = "The Trans-Siberian Railway crosses Russia from Moscow all the way to the Pacific Ocean. How many miles of track does it cover?"; });
+        check('phone: no Leave link (the tabs are there)', !await p.locator('.leave-quiz-btn').isVisible().catch(() => false) && await p.locator('#tab-records, .tabs').first().isVisible());
         await put(p, 1234);
         const pad = await p.evaluate(() => [document.documentElement.scrollHeight, innerHeight]);
         check('phone: an answered question fits the screen', pad[0] <= pad[1], pad.join('/'));
@@ -193,6 +195,8 @@ try {
         await p.waitForTimeout(500);
         await p.keyboard.press('Enter');
         check('laptop: Enter submits, Enter again goes on', await p.evaluate(() => testState.currentIndex === 1));
+        const gap = await p.evaluate(() => { const l = document.querySelector('.leave-quiz-btn').getBoundingClientRect(); return [...document.querySelectorAll('#submit-answer-btn, #next-question-btn')].filter(b => b.offsetParent).every(b => b.getBoundingClientRect().bottom <= l.top); });
+        check('laptop: Leave does not overlap the button', gap);
         await p.locator('.leave-quiz-btn').click({ timeout: 1000 }); await p.click('#ask-dialog-ok');
         await p.waitForTimeout(200);
         check('laptop: Leave goes home', await p.locator('#test-mode-selection').isVisible());

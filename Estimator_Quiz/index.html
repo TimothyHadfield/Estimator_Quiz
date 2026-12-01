@@ -1928,10 +1928,10 @@
             justify-content: space-between;
         }
 
-        .leave-quiz-btn { display: none; margin: 12px auto 0; }
+        .past-quizzes-btn.leave-quiz-btn { display: none; margin: 12px auto 0; }
 
         @media (min-width: 900px) {
-            body:not(.operator-mode) .leave-quiz-btn { display: block; }
+            body:not(.operator-mode) .past-quizzes-btn.leave-quiz-btn { display: block; }
         }
 
         /* Tapped open: the whole question, then the guess and the answer */
@@ -3221,6 +3221,8 @@
 
         }
 
+
+        @media (min-width: 900px) { .final-results { padding: 28px 40px; } }
 
         /* Phone: the answer fits under the question without scrolling, and the results start higher */
         @media (max-width: 899px) {
