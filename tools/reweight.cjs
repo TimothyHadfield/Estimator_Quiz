@@ -35,7 +35,8 @@ const list = v => (Array.isArray(v) ? v : Object.values(v || {}));
 // 2026-11-05: money questions averaged 366 (k 1.32; 95% 1.08-1.58 over questions, 1.14-1.62 over
 // players; 5 of 6 players below 500; daily 1.33 and practice 1.31 separately; 1.26-1.40 leaving out
 // any one question). Shrunk toward the other kinds (empirical Bayes over the six tested kinds): 1.19.
-const KIND_FACTOR = { money: 1.19 };
+// Already applied live on 2026-11-05: pass --kind only for a NEW kind rule, or it is applied twice.
+const KIND_FACTOR = process.argv.includes('--kind') ? { money: 1.19 } : {};
 const STEP_MAX = 1.5, B_MIN = 0.3, B_MAX = 10, MISS_CAP = Math.log(10);
 const TEST_UID = 'aS4hKdbcpVcs4dGiSl6tznu9yTy1';   // claude-test
 
