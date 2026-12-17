@@ -201,3 +201,11 @@ _One entry per session, newest at the bottom, capped at 60 KB. Older entries are
 - **Built:** ux-home 21446d6, ux-records dc1b671, ux-names 0ef0cb5, merge f41b86a (live); DB rules deployed; live name merge (16 writes).
 - **Verified how:** 8 headless checks all pass on merged main (home-ux 21, records-ux 31, move 24, breakdown 14, records-avg 8, daily 13, fresh 9, sideways sweep 0 at 393/320); new checks failed on old code; live WebKit 393 home shot looked at (659px, no overflow); name merge read-back 0 diffs.
 - **Open:** Nathan Nov 3 kept the account try (1,108) over the earlier 1,717 (swap if Tim prefers); note wording + "New:" entry are Tim's to change; Dolly Parton question rewording.
+
+## 2026-12-17 · Tim's Dec list (Calibrate out, Autumn merge, every day, 11+ all-time, rewording, re-weight, misclick)
+- **Asked:** six items, verbatim essentials in the progress.md Goal block (from the root manager chat).
+- **Decided:** "over 10" = 11+; reworded answered questions count as max(points, player's mean elsewhere); per-question re-weight via the existing pooled method (signal now real); reworded questions excluded from re-weight; ton wording unified to "US tons"/"metric tons".
+- **Built:** 714814e + 999c5d6 (builder, rebased on the Dec 1 audit), 6e7f870 (reweight flag). Live data: Autumn merge, 23 rewordings, 314 B changes, rescore v3.
+- **Verified how:** read-backs 0 diffs; builder checks 47/47 new (failing on old), all old checks pass; manager looked at phone misclick + empty-day shots, live 999c5d6 393 home 659px.
+- **Went wrong:** worktree came from a stale local main (Dec 1 audit commits only on origin); builder rebased. A `firebase database:get` loop hung; one full dump used instead.
+- **Open:** Tim's wording calls; Autumn's unsigned device can still post "Autumn" rows.
