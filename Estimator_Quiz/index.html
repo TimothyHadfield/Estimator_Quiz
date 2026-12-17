@@ -1216,119 +1216,6 @@
 
         .fb-btn:disabled:not(.sent) { opacity: 0.35; cursor: default; }
 
-        .calibrate-box {
-            background: rgba(255,255,255,0.05);
-            border-radius: 15px;
-            padding: 40px;
-            text-align: center;
-            border: 1px solid rgba(255,255,255,0.1);
-        }
-
-        body.operator-mode.calibrating .current-category-banner {
-            display: none !important;
-        }
-
-        .calibrate-count {
-            color: #667eea;
-            font-weight: bold;
-        }
-
-        .calibrate-question {
-            font-size: 1.6em;
-            line-height: 1.4;
-            min-height: 4.2em;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 20px 0 10px;
-        }
-
-        .calibrate-answer {
-            font-size: 1.3em;
-            color: #4caf50;
-            font-weight: bold;
-            margin-bottom: 30px;
-        }
-
-        .calibrate-buttons {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 10px;
-            max-width: 560px;
-            margin: 0 auto;
-        }
-
-        .calibrate-buttons .btn {
-            padding: 16px 5px;
-        }
-
-        .calibrate-row {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .calibrate-middle {
-            flex: 1;
-            min-width: 0;
-        }
-
-        .calibrate-arrow {
-            flex: none;
-            width: 44px;
-            height: 44px;
-            border-radius: 50%;
-            border: 1px solid rgba(255,255,255,0.2);
-            background: rgba(255,255,255,0.1);
-            color: white;
-            font-size: 1.6em;
-            line-height: 1;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
-
-        .calibrate-arrow:hover:not(:disabled) {
-            background: rgba(255,255,255,0.2);
-        }
-
-        .calibrate-arrow:disabled {
-            opacity: 0.25;
-            cursor: default;
-        }
-
-        /* The rating this question already has (seen when going back) */
-        .calibrate-buttons .btn.chosen {
-            box-shadow: 0 0 0 3px #fff;
-        }
-
-        .calibrate-buttons .btn.not-chosen {
-            opacity: 0.35;
-        }
-
-        .calibrate-alright {
-            background: linear-gradient(135deg, #ffb300, #f57c00);
-            color: white;
-        }
-
-        .calibrate-tally {
-            color: #aaa;
-            margin: 15px 0 25px;
-        }
-
-        .calibrate-ask {
-            margin-bottom: 12px;
-        }
-
-        .calibrate-message {
-            display: block;
-            max-width: 500px;
-            margin: 0 auto 12px;
-        }
-
-        #calibrate-feedback {
-            margin-bottom: 25px;
-        }
-
         .report-modal {
             display: none;
             position: fixed;
@@ -2139,6 +2026,7 @@
         /* Q1–Q5 look like links once they open something */
         .day-q-avgs.open-ok .you-num-label { color: #8fa2ff; text-decoration: underline; text-underline-offset: 2px; }
         .day-q-hint { grid-column: 1 / -1; color: #888; font-size: 0.75em; }
+        .lb-note { text-align: center; color: #888; font-size: 0.75em; padding: 8px 0 2px; }
 
         /* Leaderboard: Day | All-time | Practice, then ‹ date › for the day boards */
         .records-filter .lb-mode { margin: 0 auto 10px; }
@@ -2990,7 +2878,7 @@
             border-bottom: 1px solid rgba(255,255,255,0.05);
         }
 
-        .info-open-btn, .info-close, .calibrate-open-btn {
+        .info-open-btn, .info-close {
             display: none;
         }
 
@@ -3015,7 +2903,6 @@
             body:not(.operator-mode) #types-tab,
             body:not(.operator-mode) #questions-tab,
             body:not(.operator-mode) #stats-tab,
-            body:not(.operator-mode) #calibrate-tab,
             body:not(.operator-mode) #info-tab {
                 display: none;
             }
@@ -3035,8 +2922,7 @@
                 overflow-y: auto;
             }
 
-            body:not(.operator-mode) .info-open-btn,
-            body.operator-signed-in:not(.operator-mode) .calibrate-open-btn {
+            body:not(.operator-mode) .info-open-btn {
                 /* Top-left of the page, beside the title, so it never sits on the leaderboard */
                 display: block;
                 position: absolute;
@@ -3053,23 +2939,14 @@
                 z-index: 1000;
             }
 
-            body:not(.operator-mode) .info-open-btn:hover,
-            body:not(.operator-mode) .calibrate-open-btn:hover {
+            body:not(.operator-mode) .info-open-btn:hover {
                 background: rgba(255,255,255,0.2);
                 color: #fff;
             }
 
             /* The operator's "Player view" button already sits top-left */
             body.operator-signed-in:not(.operator-mode) .info-open-btn { top: 64px; }
-            /* Calibrate is the owner's only (Tim, 2026-10-21: remove it for ordinary players) */
-            body.operator-signed-in:not(.operator-mode) .calibrate-open-btn { top: 106px; }
 
-            body.calibrate-open:not(.operator-mode) #calibrate-tab .calibrate-box {
-                max-width: 800px;
-                margin: 60px auto 0;
-            }
-
-            body.calibrate-open:not(.operator-mode) #calibrate-tab,
             body.info-open:not(.operator-mode) #info-tab {
                 display: block;
                 position: fixed;
@@ -3085,7 +2962,6 @@
                 margin: 0 auto;
             }
 
-            body.calibrate-open:not(.operator-mode) .info-close,
             body.info-open:not(.operator-mode) .info-close {
                 display: block;
                 position: fixed;
@@ -3175,38 +3051,6 @@
                 font-size: 0.75em;
             }
 
-            .calibrate-box {
-                padding: 18px 10px;
-            }
-
-            .calibrate-row {
-                gap: 4px;
-            }
-
-            .calibrate-arrow {
-                width: 36px;
-                height: 36px;
-            }
-
-            .calibrate-question {
-                font-size: 1.15em;
-                min-height: 7em;
-                margin: 8px 0;
-            }
-
-            .calibrate-answer {
-                margin-bottom: 16px;
-            }
-
-            .calibrate-buttons {
-                gap: 6px;
-            }
-
-            .calibrate-buttons .btn {
-                padding: 14px 2px;
-                font-size: 0.95em;
-            }
-
             .test-intro, .test-question-container, .final-results {
                 padding: 25px;
             }
@@ -3254,7 +3098,6 @@
             <button class="tab-btn admin-only" onclick="switchTab('types')">Types</button>
             <button class="tab-btn admin-only" onclick="switchTab('questions')">Questions</button>
             <button class="tab-btn admin-only" onclick="switchTab('stats')">Stats</button>
-            <button class="tab-btn admin-only" onclick="switchTab('calibrate')">Calibrate</button>
             <button class="tab-btn active" onclick="switchTab('test')">Test</button>
             <button class="tab-btn" onclick="switchTab('records')">Records</button>
         </div>
@@ -3564,40 +3407,6 @@ Population of Tokyo?, 13960000"></textarea>
             </div>
         </div>
 
-        <!-- Calibrate Tab (owner only since 2026-10-21): rate every question good / alright / bad -->
-        <div id="calibrate-tab" class="tab-content" onclick="if(event.target===this)closeCalibrate()">
-            <button class="btn btn-secondary info-close" onclick="closeCalibrate()">Close</button>
-            <div class="calibrate-box">
-                <div id="calibrate-card">
-                    <div class="calibrate-count" id="calibrate-count"></div>
-                    <div class="calibrate-row">
-                        <button class="calibrate-arrow" id="calibrate-prev" onclick="calibrateStep(-1)" aria-label="Previous question">&#8249;</button>
-                        <div class="calibrate-middle">
-                            <div class="calibrate-question" id="calibrate-question"></div>
-                            <div class="calibrate-answer" id="calibrate-answer"></div>
-                        </div>
-                        <button class="calibrate-arrow" id="calibrate-next" onclick="calibrateStep(1)" aria-label="Next question">&#8250;</button>
-                    </div>
-                    <div class="calibrate-buttons">
-                        <button class="btn btn-success" data-rating="good" onclick="calibrateRate('good')">Good</button>
-                        <button class="btn calibrate-alright" data-rating="alright" onclick="calibrateRate('alright')">Alright</button>
-                        <button class="btn btn-danger" data-rating="bad" onclick="calibrateRate('bad')">Bad</button>
-                        <button class="btn btn-secondary" data-rating="skip" onclick="calibrateRate('skip')">Skip</button>
-                    </div>
-                </div>
-                <div id="calibrate-done" style="display: none;">
-                    <h2>Thank you!</h2>
-                    <div class="calibrate-tally" id="calibrate-tally"></div>
-                    <div id="calibrate-feedback" style="display: none;">
-                        <div class="calibrate-ask">You've calibrated a lot of questions. Noticing anything? Send the developer a message.</div>
-                        <textarea class="report-comment calibrate-message" id="calibrate-message" maxlength="1000" placeholder="Message (optional)"></textarea>
-                        <button class="btn btn-secondary" onclick="calibrateSendMessage()">Send</button>
-                    </div>
-                    <button class="btn btn-primary" onclick="calibrateNewChunk()">Calibrate 10 more</button>
-                </div>
-            </div>
-        </div>
-
         <!-- Test Tab -->
         <div id="test-tab" class="tab-content">
             <!-- Test Mode Selection -->
@@ -3847,7 +3656,6 @@ Population of Tokyo?, 13960000"></textarea>
 
     <!-- Laptop player view only: opens the Info details over the page -->
     <button class="info-open-btn" onclick="openInfo()">Learn about the quiz</button>
-    <button class="calibrate-open-btn" onclick="openCalibrate()">Calibrate questions</button>
 
     <!-- Signed-out players, on home and Records: pinned to the bottom so nothing moves when it goes -->
     <button class="signin-warning" id="signin-warning" style="display: none;" onclick="openAccountModal()">Not signed in — your results won't be saved to an account. <u>Sign in</u></button>
@@ -3975,7 +3783,6 @@ Population of Tokyo?, 13960000"></textarea>
             function resting() {
                 if (testState.isActive || operatorSignedIn) return false;
                 if (document.querySelector('.login-modal.show, .report-modal.show')) return false;
-                if (document.body.classList.contains('calibrate-open')) return false;
                 const focused = document.activeElement;
                 if (focused && /^(INPUT|TEXTAREA|SELECT)$/.test(focused.tagName)) return false;
                 const tab = document.querySelector('.tab-content.active');
@@ -4148,235 +3955,6 @@ Population of Tokyo?, 13960000"></textarea>
             });
         }
 
-        // ===== CALIBRATE (owner only since 2026-10-21; was anyone signed in) =====
-        // Signed-in people share the work of rating questions good / alright / bad (or skip),
-        // ten at a time. Nobody is handed a question someone else already has until every
-        // question has been taken once; then a second round starts, and so on.
-        //   calibration/claims/r<round>/<question key> = uid   who took the question that round
-        //                                                      (create-only, any signed-in reader)
-        //   <own set>/chunk   = {round, keys: [...], t}        the ten this person is on
-        //   <own set>/ratings/<question key> = {r, p, t}       p = the round it was rated in
-        // The owner's set is calibration/ itself; every other account's is
-        // calibration/users/<uid> (plus their name), readable only by them and the owner.
-
-        const CALIBRATE_CHUNK = 10;
-        const CALIBRATE_ASK_AFTER = 30;   // rated this many: the thank-you also asks for a message
-
-        let calibration = { chunk: null, ratings: {} };
-        let calibrationRef = null;
-        let calibrationLoaded = false;
-        let calibrationOwn = false;   // true when this is the owner's own set
-        let calibrationClaims = {};   // calibration/claims
-        let calibrationClaimsRef = null;
-        let calibrationClaimsLoaded = false;
-        let calibrateClaiming = false;
-        let calibrateHealed = false;
-
-        function setCalibrationListener(user) {
-            if (calibrationRef) calibrationRef.off();
-            if (calibrationClaimsRef) calibrationClaimsRef.off();
-            calibrationRef = null;
-            calibrationClaimsRef = null;
-            calibrationLoaded = false;
-            calibrationClaimsLoaded = false;
-            calibrateHealed = false;
-            calibration = { chunk: null, ratings: {} };
-            calibrationClaims = {};
-            calibrateKey = null;
-            // Only the owner calibrates now (Tim, 2026-10-21); other accounts' old ratings stay saved
-            if (!user || !operatorSignedIn) {
-                closeCalibrate();
-                if (document.body.classList.contains('calibrating')) switchTab('test');
-                return;
-            }
-            calibrationOwn = operatorSignedIn;
-            calibrationRef = database.ref(calibrationOwn ? 'calibration' : 'calibration/users/' + user.uid);
-            calibrationRef.on('value', snapshot => {
-                const data = snapshot.val() || {};
-                calibration = { chunk: data.chunk || null, ratings: data.ratings || {}, name: data.name };
-                calibrationLoaded = true;
-                renderCalibrate();
-            }, err => console.warn('Could not load calibration:', err));
-            calibrationClaimsRef = database.ref('calibration/claims');
-            calibrationClaimsRef.on('value', snapshot => {
-                calibrationClaims = snapshot.val() || {};
-                calibrationClaimsLoaded = true;
-                renderCalibrate();
-            }, err => console.warn('Could not load calibration claims:', err));
-        }
-
-        // The question on screen. null = the first one of the ten not rated yet (where to resume).
-        let calibrateKey = null;
-
-        // Who took a question in a round (a uid), or undefined
-        function calibrateClaim(round, key) {
-            return (calibrationClaims['r' + round] || {})[key];
-        }
-
-        // The questions of the ten this person is on, in order
-        function calibrateList() {
-            const keys = (calibration.chunk && calibration.chunk.keys) || [];
-            return Object.values(keys)
-                .map(key => questions.find(q => String(q._key) === String(key)))
-                .filter(Boolean);
-        }
-
-        // The rating given during this ten ('good', 'alright', 'bad', 'skip'), or null
-        function calibrateRatingOf(question) {
-            const rating = calibration.ratings[question._key];
-            return rating && calibration.chunk && rating.t >= calibration.chunk.t ? rating.r : null;
-        }
-
-        // Position of the question on screen in the list, or -1 when all ten are rated
-        function calibrateIndex(list) {
-            const shown = calibrateKey === null ? -1 : list.findIndex(q => String(q._key) === calibrateKey);
-            return shown !== -1 ? shown : list.findIndex(q => !calibrateRatingOf(q));
-        }
-
-        // Ratings made before the ten-at-a-time system count as taken in round 1
-        function calibrateHeal() {
-            if (calibrateHealed || !currentUser) return;
-            calibrateHealed = true;
-            questions.forEach(q => {
-                if (calibration.ratings[q._key] && !calibrateClaim(1, q._key)) {
-                    database.ref('calibration/claims/r1/' + q._key).set(currentUser.uid).catch(() => {});
-                }
-            });
-        }
-
-        function renderCalibrate() {
-            const card = document.getElementById('calibrate-card');
-            const done = document.getElementById('calibrate-done');
-            card.style.display = 'none';
-            done.style.display = 'none';
-            if (!calibrationLoaded || !calibrationClaimsLoaded || questions.length === 0) return;
-            calibrateHeal();
-
-            if (!calibration.chunk) {
-                // First visit: hand out the first ten as soon as Calibrate is on screen
-                if (document.body.classList.contains('calibrating')) calibrateNewChunk();
-                return;
-            }
-            if (calibrateClaiming) return;
-
-            const list = calibrateList();
-            const index = calibrateIndex(list);
-            if (index === -1) {
-                done.style.display = 'block';
-                // Skips are not counted: the total is every question this person has rated
-                const total = Object.values(calibration.ratings).filter(rating => rating && rating.r !== 'skip').length;
-                document.getElementById('calibrate-tally').textContent =
-                    `You've calibrated ${total} question${total !== 1 ? 's' : ''}.`;
-                document.getElementById('calibrate-feedback').style.display = total >= CALIBRATE_ASK_AFTER ? 'block' : 'none';
-                return;
-            }
-
-            card.style.display = 'block';
-            const question = list[index];
-            document.getElementById('calibrate-count').textContent = `${index + 1} of ${list.length}`;
-            document.getElementById('calibrate-question').textContent = question.text;
-            document.getElementById('calibrate-answer').textContent = 'Answer: ' + Number(question.answer).toLocaleString('en-US');
-            card.dataset.key = question._key;
-
-            // Going back shows which rating this question already has
-            const chosen = calibrateRatingOf(question);
-            document.querySelectorAll('.calibrate-buttons .btn').forEach(btn => {
-                btn.classList.toggle('chosen', btn.dataset.rating === chosen);
-                btn.classList.toggle('not-chosen', !!chosen && btn.dataset.rating !== chosen);
-            });
-            document.getElementById('calibrate-prev').disabled = index === 0;
-            document.getElementById('calibrate-next').disabled = index === list.length - 1;
-        }
-
-        // Take the next ten: questions nobody has taken in the lowest unfinished round. Each
-        // one is claimed with a create-only write, so two people can never win the same one.
-        async function calibrateNewChunk() {
-            if (calibrateClaiming || !calibrationRef || !currentUser) return;
-            calibrateClaiming = true;
-            renderCalibrate();
-            const ref = calibrationRef;
-            const uid = currentUser.uid;
-            const won = [];
-            let wonRound = null;
-            try {
-                for (let attempt = 0; attempt < 6 && won.length < CALIBRATE_CHUNK; attempt++) {
-                    const keys = questions.map(q => String(q._key));
-                    let round = 1;
-                    let free = [];
-                    for (; round < 1000; round++) {
-                        free = keys.filter(key => !calibrateClaim(round, key));
-                        if (free.length) break;
-                    }
-                    if (wonRound !== null && round !== wonRound) break;   // a ten stays inside one round
-                    // In later rounds, questions this person has not rated yet come first
-                    const fresh = free.filter(key => !calibration.ratings[key]);
-                    const seen = free.filter(key => calibration.ratings[key]);
-                    const pick = shuffleArray(fresh).concat(shuffleArray(seen)).slice(0, CALIBRATE_CHUNK - won.length);
-                    const results = await Promise.all(pick.map(key =>
-                        database.ref(`calibration/claims/r${round}/${key}`).set(uid).then(() => key, () => null)));
-                    won.push(...results.filter(Boolean));
-                    wonRound = round;
-                }
-                if (ref === calibrationRef && won.length) {
-                    calibrateKey = null;
-                    calibrateWrite('chunk', { round: wonRound, keys: won, t: Date.now() });
-                }
-            } finally {
-                calibrateClaiming = false;
-                renderCalibrate();
-            }
-        }
-
-        function calibrateRate(rating) {
-            const key = document.getElementById('calibrate-card').dataset.key;
-            if (!calibrationRef || !calibration.chunk || !key) return;
-            // Move on to the next question of the ten; after the last one, back to whatever is unrated
-            const list = calibrateList();
-            const next = list[list.findIndex(q => String(q._key) === key) + 1];
-            const othersLeft = list.some(q => String(q._key) !== key && !calibrateRatingOf(q));
-            calibrateKey = next && othersLeft ? String(next._key) : null;
-            calibrateWrite('ratings/' + key, { r: rating, p: calibration.chunk.round, t: Date.now() });
-        }
-
-        // The arrows: look at the question before or after without rating anything
-        function calibrateStep(by) {
-            const list = calibrateList();
-            const target = list[calibrateIndex(list) + by];
-            if (!target) return;
-            calibrateKey = String(target._key);
-            renderCalibrate();
-        }
-
-        // A note to the owner from someone who has calibrated a lot, kept in that person's own set
-        function calibrateSendMessage() {
-            const box = document.getElementById('calibrate-message');
-            const text = box.value.trim().slice(0, 1000);
-            if (!text || !calibrationRef) return;
-            calibrateWrite('messages/' + Date.now(), { text: text, t: Date.now() });
-            box.value = '';
-            showNotification('Message sent. Thank you!', 'success');
-        }
-
-        // The listener above redraws straight away (Firebase reports its own writes locally).
-        // A player's set also carries their name, so the owner can tell whose ratings they are.
-        function calibrateWrite(path, value) {
-            const changes = { [path]: value };
-            if (!calibrationOwn) changes.name = accountName() || 'Player';
-            dbWrite(calibrationRef.update(changes));
-        }
-
-        // Laptop player layout has no tab bar: Calibrate opens over the page, like Info
-        function openCalibrate() {
-            closeInfo();
-            document.body.classList.add('calibrate-open', 'calibrating');
-            renderCalibrate();
-        }
-
-        function closeCalibrate() {
-            if (!document.body.classList.contains('calibrate-open')) return;
-            document.body.classList.remove('calibrate-open', 'calibrating');
-        }
-
         // ===== ACCOUNTS =====
         // Anyone can sign in (email + password, or Google). An account keeps the player's
         // daily results and past tests under users/<uid>, readable only by that player.
@@ -4392,7 +3970,6 @@ Population of Tokyo?, 13960000"></textarea>
             currentUser = user || null;
             accountData = null;
             syncSigninWarning();
-            setCalibrationListener(currentUser);
 
             if (!user) {
                 accountReady = true;
@@ -4623,7 +4200,7 @@ Population of Tokyo?, 13960000"></textarea>
         }
 
         // The account's name follows it everywhere it is shown: daily scores, practice-test
-        // records saved while signed in, and the calibration set. Runs whenever the account
+        // records saved while signed in. Runs whenever the account
         // or the boards load, so rows that still carry an older name get corrected too.
         // (The rules let an account change only the name on its own rows.)
         function spreadAccountName() {
@@ -4641,9 +4218,6 @@ Population of Tokyo?, 13960000"></textarea>
                     dbWrite(database.ref('records/' + record._key + '/name').set(name));
                 }
             });
-            if (calibrationRef && !calibrationOwn && calibrationLoaded && calibration.name && calibration.name !== name) {
-                dbWrite(calibrationRef.child('name').set(name));
-            }
             let localChanged = false;
             Object.values(dailyLocal).forEach(entry => {
                 if (entry && entry.id === 'u_' + uid && entry.name !== name) {
@@ -6237,6 +5811,19 @@ Population of Tokyo?, 13960000"></textarea>
             const question = testState.shuffledQuestions[testState.currentIndex];
             const correctAnswer = question.answer;
             const multiplier = question.multiplier || 1;
+
+            // Misclick catcher: a guess no one would mean is held once (the number stays in the
+            // box); the same number submitted again for this question goes through
+            const heldKey = `${testState.currentIndex}|${question._key}`;
+            if (looksLikeMisclick(userAnswer, Number(correctAnswer), multiplier, question.text)
+                && !(misclickHeld && misclickHeld.key === heldKey && misclickHeld.value === userAnswer)) {
+                misclickHeld = { key: heldKey, value: userAnswer };
+                askConfirm({ title: 'Was that a misclick?', text: "That's very far off. Check the number and try again.", ok: 'OK', cancel: null })
+                    .then(() => { if (!document.body.classList.contains('touch-keys')) answerInput.focus(); });
+                return;
+            }
+            misclickHeld = null;
+
             const points = calculatePoints(userAnswer, correctAnswer, multiplier, question.text);
 
             // Mark this question as asked so it won't appear again until all questions are answered
@@ -6339,6 +5926,19 @@ Population of Tokyo?, 13960000"></textarea>
         function nextTapped() {
             if (Date.now() - answeredAt < 400) return;
             nextQuestion();
+        }
+
+        // A guess is "drastically wrong" (likely a misclick) when it is at least 100× off either way
+        // AND at least 3 B's out on the log scale (where the points are ~0). Tim 2026-12-17.
+        const MISCLICK_MIN_RATIO = 100;
+        const MISCLICK_MIN_B = 3;
+        let misclickHeld = null;   // {key: 'index|question key', value} held once already
+
+        function looksLikeMisclick(guess, answer, B, questionText = '') {
+            if (dailyQuestionMax(questionText) !== 1000) return false;   // percentage questions score differently
+            if (!guess || !answer || !isFinite(guess) || !isFinite(answer) || (guess > 0) !== (answer > 0)) return false;
+            const off = Math.abs(Math.log(guess / answer));
+            return off >= Math.log(MISCLICK_MIN_RATIO) && off >= MISCLICK_MIN_B * (B || 1);
         }
 
         function calculatePoints(userAnswer, correctAnswer, multiplier = 1, questionText = '') {
@@ -7478,7 +7078,7 @@ Population of Tokyo?, 13960000"></textarea>
             const daily = youDaily();
             const done = Object.keys(daily).filter(d => daily[d] && daily[d].done).sort();
             const scores = done.map(d => daily[d].score);
-            const avg = scores.length ? scores.reduce((s, v) => s + v, 0) / scores.length : null;
+            const avg = dailyAverageAdjusted(done.map(d => ({ date: d, score: daily[d].score, pts: daily[d].pts || null })));
             const best = scores.length ? Math.max(...scores) : null;
             const streak = dailyStreak(done.filter(d => !daily[d].late));
             const num = (value, label, color, onclick) => `<div${onclick ? ` class="you-num-tap" onclick="${onclick}"` : ''}><div class="you-num"${color ? ` style="color: ${color}"` : ''}>${value}</div><div class="you-num-label">${label}</div></div>`;
@@ -7625,11 +7225,60 @@ Population of Tokyo?, 13960000"></textarea>
             box.innerHTML = svg + '</svg>';
         }
 
+        // The day picker and ‹ › arrows: every calendar day from day #1 to today, newest first,
+        // whether or not anyone played it (plus any older date that has scores, as before)
+        function boardDates(today) {
+            const dates = [];
+            for (let day = dailyDayIndex(today); day >= dailyDayIndex(DAILY_FIRST_DAY); day--) {
+                dates.push(new Date(day * 86400000).toISOString().slice(0, 10));
+            }
+            Object.keys(dailyScoresAll)
+                .filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date) && date < DAILY_FIRST_DAY && date < today)
+                .sort().reverse().forEach(date => dates.push(date));
+            return dates;
+        }
+
+        // All-time list: only players with at least this many daily quizzes ("over 10")
+        const ALLTIME_MIN_DAYS = 11;
+
+        // Past daily questions that were reworded after people answered them:
+        // { 'YYYY-MM-DD': [question index 0–4, …] }. Filled in by hand.
+        const REWORDED_DAILY = {"2026-10-13":[3],"2026-10-25":[0],"2026-10-27":[2],"2026-11-08":[3],"2026-12-16":[2]};
+
+        // A player's all-time daily average where a reworded question only counts if it helped.
+        // days: [{date, score, pts}] (pts = points per question, array or {index: points}).
+        // mean = their average points per question over every answered question that was NOT
+        // reworded; each reworded answer counts as max(its points, mean). Days without pts, and
+        // players with no non-reworded answers, keep their real score. Day boards show real scores.
+        function dailyAverageAdjusted(days, reworded = REWORDED_DAILY) {
+            if (!days.length) return null;
+            const isPts = p => typeof p === 'number' && isFinite(p);
+            let sum = 0, n = 0;
+            days.forEach(d => {
+                const changed = reworded[d.date] || [];
+                Object.keys(d.pts || {}).forEach(k => {
+                    if (!changed.includes(Number(k)) && isPts(d.pts[k])) { sum += d.pts[k]; n++; }
+                });
+            });
+            const mean = n ? sum / n : null;
+            const total = days.reduce((s, d) => {
+                let score = d.score;
+                if (mean !== null && d.pts) {
+                    (reworded[d.date] || []).forEach(i => {
+                        const p = d.pts[i];
+                        if (isPts(p) && p < mean) score += mean - p;
+                    });
+                }
+                return s + score;
+            }, 0);
+            return total / days.length;
+        }
+
         function leaderboardRows(rows, emptyTitle, emptyText) {
             if (rows.length === 0) {
                 leaderboardShown = [];
                 if (!dailyScoresLoaded) return '<div class="no-records"><p>Loading…</p></div>';
-                return `<div class="no-records"><h3>${emptyTitle}</h3><p>${emptyText}</p></div>`;
+                return `<div class="no-records"><h3>${emptyTitle}</h3>${emptyText ? `<p>${emptyText}</p>` : ''}</div>`;
             }
             leaderboardShown = rows;
             requestAnimationFrame(fitLeaderboard);
@@ -7716,7 +7365,7 @@ Population of Tokyo?, 13960000"></textarea>
             const items = document.querySelectorAll('#leaderboard .leaderboard-item');
             const i = leaderboardFocusIndex(leaderboardShown);
             if (i < 0 || !items[i]) {
-                if (view !== 'practice' && leaderboardView() !== view) showNotification('Not on the leaderboard (played later)', 'info');
+                if (view !== 'practice') showNotification('Not on the leaderboard (played later)', 'info');
                 return;
             }
             items[i].scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -7930,11 +7579,9 @@ Population of Tokyo?, 13960000"></textarea>
             const as = recordsAsKey();
             const myId = as || (currentUser ? 'u_' + currentUser.uid : null);
 
-            // Days that have scores, newest first, with today always on top
-            const dates = Object.keys(dailyScoresAll)
-                .filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date) && date < today)
-                .sort().reverse();
-            dates.unshift(today);
+            // Every day from day #1 to today, newest first, even days nobody played
+            // (Tim 2026-12-17: the arrows used to skip days with no scores)
+            const dates = boardDates(today);
             const wanted = select.value || today;
             select.innerHTML = dates.map(date =>
                 `<option value="${date}">${date === today ? 'Today · ' : ''}${dailyLabel(date)}</option>`).join('');
@@ -7959,18 +7606,20 @@ Population of Tokyo?, 13960000"></textarea>
                     Object.entries(dailyScoresAll[date] || {}).forEach(([id, row]) => {
                         if (!row || typeof row.score !== 'number') return;
                         const key = id.startsWith('u_') ? id : 'n_' + String(row.name).trim().toLowerCase();
-                        const player = players[key] || (players[key] = { name: row.name, total: 0, days: 0, last: '', mine: key === myId });
+                        const player = players[key] || (players[key] = { name: row.name, entries: [], last: '', mine: key === myId });
                         // Signed out: this device's own rows say which player is you
                         if (!as && !myId && (dailyLocal[date] || {}).id === id) player.mine = true;
-                        player.total += row.score;
-                        player.days++;
+                        player.entries.push({ date, score: row.score, pts: row.pts || null });
                         if (date >= player.last) { player.last = date; player.name = row.name; }
                     });
                 });
+                // Only regulars (Tim 2026-12-17: "only put users on there that have done over 10 daily quizes")
                 const rows = Object.values(players)
-                    .map(p => ({ name: p.name, score: p.total / p.days, meta: `${p.days} day${p.days !== 1 ? 's' : ''}`, mine: p.mine }))
+                    .filter(p => p.entries.length >= ALLTIME_MIN_DAYS)
+                    .map(p => ({ name: p.name, score: dailyAverageAdjusted(p.entries), meta: `${p.entries.length} days`, mine: p.mine }))
                     .sort((a, b) => b.score - a.score).slice(0, 50);
-                show(leaderboardRows(rows, 'No scores yet', 'Play the daily quiz to appear here.'));
+                show(leaderboardRows(rows, 'No players yet', `Players with ${ALLTIME_MIN_DAYS}+ daily quizzes show here.`)
+                    + (rows.length ? `<li class="lb-note">Players with ${ALLTIME_MIN_DAYS}+ daily quizzes</li>` : ''));
                 return;
             }
 
@@ -7981,7 +7630,9 @@ Population of Tokyo?, 13960000"></textarea>
                     .map(([id, row]) => ({ name: row.name, score: row.score, mine: as ? playerKey(id, row) === as : mine.includes(id),
                         detail: { date: view, pts: row.pts || null, g: row.g || null } }))
                     .sort((a, b) => b.score - a.score).slice(0, 50);
-                show(leaderboardRows(rows, 'No scores yet', 'Play the daily quiz to appear here.'));
+                show(view < today
+                    ? leaderboardRows(rows, 'Nobody played this day', '')
+                    : leaderboardRows(rows, 'No scores yet', 'Play the daily quiz to appear here.'));
                 return;
             }
 
@@ -8070,7 +7721,6 @@ Population of Tokyo?, 13960000"></textarea>
 
         // Laptop player view has no tabs: Info opens over the page instead (see the CSS)
         function openInfo() {
-            closeCalibrate();
             document.body.classList.add('info-open');
         }
 
@@ -8081,7 +7731,6 @@ Population of Tokyo?, 13960000"></textarea>
         document.addEventListener('keydown', event => {
             if (event.key === 'Escape') {
                 closeInfo();
-                closeCalibrate();
                 closeAccountModal();
                 document.getElementById('score-notice').classList.remove('show');
             }
@@ -8121,14 +7770,11 @@ Population of Tokyo?, 13960000"></textarea>
                 return;
             }
             closeInfo();
-            closeCalibrate();
             document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
             document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
 
             document.querySelector(`[onclick="switchTab('${tabName}')"]`).classList.add('active');
             document.getElementById(`${tabName}-tab`).classList.add('active');
-            document.body.classList.toggle('calibrating', tabName === 'calibrate');
-            if (tabName === 'calibrate') renderCalibrate();
             if (tabName === 'stats') loadStats();
             if (tabName === 'types') loadTypes();
             if (tabName === 'questions') openQuestionsTab();
@@ -8248,7 +7894,7 @@ Population of Tokyo?, 13960000"></textarea>
         document.getElementById('ask-dialog').addEventListener('click', event => {
             if (event.target.id === 'ask-dialog') closeAsk(false);
         });
-        // Capture phase, so Escape here doesn't also close Info/Calibrate and keys don't reach the quiz
+        // Capture phase, so Escape here doesn't also close Info and keys don't reach the quiz
         document.addEventListener('keydown', event => {
             if (!askResolve) return;
             if (event.key === 'Escape') {
@@ -8605,7 +8251,7 @@ Population of Tokyo?, 13960000"></textarea>
             });
             return [...players.values()].map(p => {
                 const scores = p.days.map(d => d.row.score);
-                p.avg = scores.length ? scores.reduce((s, v) => s + v, 0) / scores.length : null;
+                p.avg = dailyAverageAdjusted(p.days.map(d => ({ date: d.date, score: d.row.score, pts: d.row.pts || null })));
                 p.best = scores.length ? Math.max(...scores) : null;
                 return p;
             }).sort((a, b) => (b.last > a.last ? 1 : b.last < a.last ? -1 : b.days.length - a.days.length));
@@ -8895,7 +8541,6 @@ Population of Tokyo?, 13960000"></textarea>
                     });
                     renderQuestions();
                     renderTypes();
-                    renderCalibrate();
                     questionsLoadedResolve();
                 });
             };
