@@ -38,7 +38,12 @@ try {
     };
     // One failing step (old code) must not stop the rest
     const part = async (name, fn) => { try { await fn(); } catch (e) { check(name + ' ran', false, String(e.message).split('\n')[0]); } };
-    const put = (page, v) => page.evaluate(x => { document.getElementById('test-answer').value = String(x); submitAnswer(); }, v);
+    // A far-off guess is held once by the misclick catcher (2026-12-17); the same number again goes through
+    const put = (page, v) => page.evaluate(x => {
+        document.getElementById('test-answer').value = String(x);
+        submitAnswer();
+        if (document.getElementById('ask-dialog').classList.contains('show') && typeof closeAsk === 'function') { closeAsk(true); submitAnswer(); }
+    }, v);
     const startDay = async page => {
         await page.evaluate(() => openDaily());
         await page.fill('#daily-player-name', 'dec check');
@@ -59,7 +64,7 @@ try {
         const pad = await p.evaluate(() => [document.documentElement.scrollHeight, innerHeight]);
         check('phone: an answered question fits the screen', pad[0] <= pad[1], pad.join('/'));
         await p.evaluate(() => { resetTest(); document.getElementById('player-name').value = 'dec check'; selectedTestLength = 5; startTest(); });
-        await p.evaluate(() => { document.getElementById('test-answer').value = '1234'; submitAnswer(); document.getElementById('next-question-btn').click(); });
+        await p.evaluate(() => { document.getElementById('test-answer').value = String(Math.max(1, Math.round(Number(testState.shuffledQuestions[testState.currentIndex].answer)))); submitAnswer(); document.getElementById('next-question-btn').click(); });
         check('double tap on Submit does not skip the answer', await p.evaluate(() => testState.currentIndex === 0));
         await p.evaluate(() => { if (testState.currentIndex === 0) nextQuestion(); });
         await put(p, '9'.repeat(400)).catch(() => {});
@@ -191,7 +196,9 @@ try {
         await p.locator('#leaderboard-day-link').click(); await p.waitForTimeout(200);
         check('laptop: "Play today\'s quiz" mid-practice asks before dropping the test', await p.evaluate(() => testState.isActive && !testState.isDaily && document.getElementById('ask-dialog').classList.contains('show')));
         await p.click('#ask-dialog-cancel', { timeout: 1000 }).catch(() => p.evaluate(() => { resetTest(); document.getElementById('player-name').value = 'dec check'; startTest(); }));
-        await p.fill('#test-answer', '50'); await p.press('#test-answer', 'Enter');
+        // a near guess, so the misclick catcher (2026-12-17) doesn't hold it
+        const near = await p.evaluate(() => String(Math.max(1, Math.round(Number(testState.shuffledQuestions[testState.currentIndex].answer)))));
+        await p.fill('#test-answer', near); await p.press('#test-answer', 'Enter');
         await p.waitForTimeout(500);
         await p.keyboard.press('Enter');
         check('laptop: Enter submits, Enter again goes on', await p.evaluate(() => testState.currentIndex === 1));
