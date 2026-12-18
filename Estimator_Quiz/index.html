@@ -2027,6 +2027,13 @@
         .day-q-avgs.open-ok .you-num-label { color: #8fa2ff; text-decoration: underline; text-underline-offset: 2px; }
         .day-q-hint { grid-column: 1 / -1; color: #888; font-size: 0.75em; }
         .lb-note { text-align: center; color: #888; font-size: 0.75em; padding: 8px 0 2px; }
+        /* All-time row tapped: histogram of that player's daily scores */
+        .dist-chart { padding: 6px 4px 2px; }
+        .dist-chart svg { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; overflow: visible; }
+        .dist-chart .dist-count { fill: #ccc; font-size: 10px; }
+        .dist-chart .dist-tick { fill: #888; font-size: 10px; }
+        .dist-chart .dist-base { stroke: #444; stroke-width: 1; }
+        .dist-chart .dist-avg { stroke: #fff; stroke-width: 1.5; stroke-dasharray: 3 3; opacity: 0.8; }
 
         /* Leaderboard: Day | All-time | Practice, then ‹ date › for the day boards */
         .records-filter .lb-mode { margin: 0 auto 10px; }
@@ -7397,6 +7404,33 @@ Population of Tokyo?, 13960000"></textarea>
         // Tapping a leaderboard row opens that player's answers and points under it
         let leaderboardShown = [];
 
+        // A small histogram of one player's daily scores: ten 500-point bins from 0 to 5,000,
+        // each bar in the score colour of its bin, the count above it, a dashed line at their average
+        const DIST_BIN = 500, DIST_MAX = 5000;
+        function scoreDistributionHtml(scores, avg) {
+            const bins = DIST_MAX / DIST_BIN;
+            const counts = new Array(bins).fill(0);
+            scores.forEach(s => { counts[Math.min(bins - 1, Math.max(0, Math.floor(s / DIST_BIN)))]++; });
+            const top = Math.max(1, ...counts);
+            const W = 300, H = 92, base = 74, plot = 58, slot = W / bins, bw = slot - 4;
+            const bars = counts.map((c, b) => {
+                const x = b * slot + 2;
+                const h = c ? Math.max(3, c / top * plot) : 0;
+                const lo = b * DIST_BIN, hi = lo + DIST_BIN;
+                const tip = `${lo.toLocaleString('en-US')}–${hi.toLocaleString('en-US')}: ${c} day${c === 1 ? '' : 's'}`;
+                return `<g><title>${tip}</title><rect x="${x}" y="${base - plot - 14}" width="${bw}" height="${plot + 14}" fill="transparent"/>`
+                    + (c ? `<rect x="${x}" y="${base - h}" width="${bw}" height="${h}" rx="3" fill="${scoreColor((lo + DIST_BIN / 2) / DIST_MAX)}"/>`
+                        + `<text x="${x + bw / 2}" y="${base - h - 4}" text-anchor="middle" class="dist-count">${c}</text>` : '')
+                    + '</g>';
+            }).join('');
+            const ax = Math.max(0, Math.min(W, (avg || 0) / DIST_MAX * W));
+            const avgLine = avg ? `<line x1="${ax}" x2="${ax}" y1="${base - plot - 6}" y2="${base}" class="dist-avg"/>` : '';
+            const ticks = [0, 2500, 5000].map((t, k) =>
+                `<text x="${t / DIST_MAX * W}" y="${H - 4}" text-anchor="${['start', 'middle', 'end'][k]}" class="dist-tick">${t.toLocaleString('en-US')}</text>`).join('');
+            return `<div class="dist-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Daily scores: ${counts.map((c, b) => `${b * DIST_BIN}–${(b + 1) * DIST_BIN}: ${c}`).join(', ')}">`
+                + `<line x1="0" x2="${W}" y1="${base}" y2="${base}" class="dist-base"/>${avgLine}${bars}${ticks}</svg></div>`;
+        }
+
         function toggleLeaderboardDetail(item, i) {
             const next = item.nextElementSibling;
             if (next && next.classList.contains('leaderboard-detail')) {
@@ -7409,6 +7443,11 @@ Population of Tokyo?, 13960000"></textarea>
             const row = leaderboardShown[i];
             if (!row || !row.detail) return;
             const info = row.detail;
+
+            if (info.dist) {
+                detail.innerHTML = scoreDistributionHtml(info.dist, info.avg);
+                return;
+            }
 
             if (info.date) {
                 // A day's daily: answers stay hidden until you've played that day yourself
@@ -7616,7 +7655,12 @@ Population of Tokyo?, 13960000"></textarea>
                 // Only regulars (Tim 2026-12-17: "only put users on there that have done over 10 daily quizes")
                 const rows = Object.values(players)
                     .filter(p => p.entries.length >= ALLTIME_MIN_DAYS)
-                    .map(p => ({ name: p.name, score: dailyAverageAdjusted(p.entries), meta: `${p.entries.length} days`, mine: p.mine }))
+                    .map(p => {
+                        const score = dailyAverageAdjusted(p.entries);
+                        // Tap a player: how their daily scores spread out (Tim 2026-12-18)
+                        return { name: p.name, score, meta: `${p.entries.length} days`, mine: p.mine,
+                            detail: { dist: p.entries.map(e => e.score), avg: score } };
+                    })
                     .sort((a, b) => b.score - a.score).slice(0, 50);
                 show(leaderboardRows(rows, 'No players yet', `Players with ${ALLTIME_MIN_DAYS}+ daily quizzes show here.`)
                     + (rows.length ? `<li class="lb-note">Players with ${ALLTIME_MIN_DAYS}+ daily quizzes</li>` : ''));
