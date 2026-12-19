@@ -318,6 +318,11 @@
         "scoringSeen": {
           ".validate": "newData.isNumber()"
         },
+        "friends": {
+          "$i": {
+            ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.isString() && newData.val().length > 2 && newData.val().length <= 64"
+          }
+        },
         "scoreNotice": {
           ".validate": false
         },

@@ -1966,7 +1966,7 @@
             text-align: center;
         }
 
-        .records-filter select {
+        .records-filter select, .archive-tools select {
             -webkit-appearance: none;
             appearance: none;
             padding: 10px 40px 10px 20px;
@@ -1979,7 +1979,7 @@
             cursor: pointer;
         }
 
-        .records-filter select option {
+        .records-filter select option, .archive-tools select option {
             background: #1a1a2e;
         }
 
@@ -2034,6 +2034,81 @@
         .dist-chart .dist-tick { fill: #888; font-size: 10px; }
         .dist-chart .dist-base { stroke: #444; stroke-width: 1; }
         .dist-chart .dist-avg { stroke: #fff; stroke-width: 1.5; stroke-dasharray: 3 3; opacity: 0.8; }
+
+        /* ----- Friends (Tim 2026-12-19) ----- */
+        /* Day | All-time | Practice, then a Friends on/off switch on the same line */
+        .lb-top { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 0 auto 10px; }
+        .records-filter .lb-top .lb-mode { margin: 0; }
+        .lb-friends {
+            background: none;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 20px;
+            color: #aaa;
+            font-family: inherit;
+            font-size: 0.9em;
+            font-weight: 600;
+            padding: 5px 12px;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        .lb-friends.active { background: #667eea; border-color: #667eea; color: white; }
+        .lb-links { display: flex; justify-content: center; gap: 4px; flex-wrap: wrap; }
+        .lb-links .past-quizzes-btn { margin: 8px 0 0 !important; }
+        .friend-btn { display: block; margin: 6px auto 0; }
+        /* Past quizzes: each friend's mark (filled = they played that day) */
+        .fr-marks { display: inline-flex; gap: 3px; margin-left: 8px; vertical-align: middle; }
+        .fr-mark {
+            width: 18px; height: 18px; border-radius: 50%;
+            border: 1px solid rgba(143,162,255,0.5);
+            color: #8fa2ff; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center;
+        }
+        .fr-mark.did { background: #667eea; border-color: #667eea; color: white; }
+        .archive-tools { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+        .archive-tools select { min-width: 0; max-width: 150px; padding: 8px 30px 8px 12px; background-position: right 10px center; }
+        .archive-note { flex-basis: 100%; color: #888; font-size: 0.8em; }
+        .archive-left { display: inline-flex; align-items: center; white-space: nowrap; }
+        /* Home: the way into past dailies, shaped like a button */
+        .past-quizzes-btn.home-past-btn {
+            border: 1px solid rgba(143,162,255,0.55);
+            border-radius: 20px;
+            padding: 5px 16px;
+            font-weight: 600;
+        }
+        .home-past-btn[data-count]::after { content: ' · ' attr(data-count); color: #aaa; font-weight: 400; }
+        /* Records → Friends: the list, head-to-head and compare */
+        .friends-scroll { overflow-y: auto; scrollbar-gutter: stable; }
+        .h2h-lines { color: #ccc; font-size: 0.85em; margin: 2px 0 6px; }
+        .h2h-lines div { padding: 3px 0; }
+        .h2h-lines .tap { cursor: pointer; text-decoration: underline dotted rgba(255,255,255,0.35); text-underline-offset: 3px; }
+        .h2h-day {
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            gap: 10px;
+            align-items: center;
+            padding: 9px 8px;
+            border-top: 1px solid rgba(255,255,255,0.06);
+            color: #ddd;
+            font-size: 0.9em;
+            cursor: pointer;
+            font-variant-numeric: tabular-nums;
+        }
+        .h2h-day:hover { background: rgba(255,255,255,0.04); }
+        .h2h-day .h2h-m { font-weight: 700; min-width: 3.6em; text-align: right; }
+        .h2h-remove { display: block; margin: 12px auto 0; color: #999 !important; }
+        .cmp-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.85em; font-variant-numeric: tabular-nums; }
+        .cmp-table th { color: #999; font-weight: 600; font-size: 0.9em; padding: 4px 4px 6px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .cmp-table th:first-child { width: 38%; }
+        .cmp-table td { text-align: center; padding: 6px 4px; border-top: 1px solid rgba(255,255,255,0.06); vertical-align: middle; }
+        .cmp-table td.cmp-q { text-align: left; color: #ccc; overflow: hidden; }
+        .cmp-q .cmp-title { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .cmp-q .cmp-ans { color: #888; font-size: 0.9em; }
+        .cmp-q .cmp-ans strong { color: white; }
+        .cmp-g { color: #8fa2ff; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .cmp-p { font-weight: 700; }
+        .cmp-table td.closer { background: rgba(76,175,80,0.2); border-radius: 6px; }
+        .cmp-table tr.cmp-total td { font-weight: 700; color: white; }
+        .daily-compare { margin: 0 0 20px; text-align: left; }
+        .daily-compare h3 { color: #667eea; text-align: center; margin-bottom: 8px; }
 
         /* Leaderboard: Day | All-time | Practice, then ‹ date › for the day boards */
         .records-filter .lb-mode { margin: 0 auto 10px; }
@@ -3425,7 +3500,7 @@ Population of Tokyo?, 13960000"></textarea>
                     </div>
                     <button class="btn btn-primary" id="daily-card-btn">Play</button>
                 </div>
-                <button class="past-quizzes-btn" onclick="openDailyArchive()">Past quizzes</button>
+                <button class="past-quizzes-btn home-past-btn" id="home-past-btn" onclick="openDailyArchive()">Past quizzes</button>
                 <div class="test-mode-options">
                     <div class="test-mode-option selected" role="button" tabindex="0" onclick="selectTestMode('estimation', this)">
                         <div class="mode-name">Practice test</div>
@@ -3462,6 +3537,8 @@ Population of Tokyo?, 13960000"></textarea>
                     <button class="btn btn-secondary" onclick="resetTest()">Back</button>
                 </div>
                 <h2>Past quizzes</h2>
+                <!-- The next day not played yet (by you and the picked friend) -->
+                <div class="archive-tools" id="archive-tools"></div>
                 <ul class="daily-archive-list" id="daily-archive-list"></ul>
             </div>
 
@@ -3559,6 +3636,8 @@ Population of Tokyo?, 13960000"></textarea>
                 <div id="daily-final" style="display: none;">
                     <div class="daily-squares" id="daily-squares"></div>
                 </div>
+                <!-- Daily: you and the friends who played this day, question by question -->
+                <div class="daily-compare" id="daily-compare" style="display: none;"></div>
                 <div class="score-breakdown" id="score-breakdown">
                     <h3>Question Breakdown</h3>
                     <!-- Breakdown items will be added here -->
@@ -3583,6 +3662,7 @@ Population of Tokyo?, 13960000"></textarea>
             <div class="records-section" id="estimation-records-section">
                 <div class="records-switch" id="records-switch" role="tablist">
                     <button class="active" id="records-switch-board" onclick="showRecordsView('board')">Leaderboard</button>
+                    <button id="records-switch-friends" onclick="showRecordsView('friends')">Friends</button>
                     <button id="records-switch-you" onclick="showRecordsView('you')">You</button>
                 </div>
                 <!-- Operator only: whose Records these are (display only) -->
@@ -3615,10 +3695,13 @@ Population of Tokyo?, 13960000"></textarea>
                 </div>
                 <div id="board-view">
                 <div class="records-filter">
-                    <div class="lb-mode" id="lb-mode" role="tablist">
-                        <button class="active" data-mode="day" onclick="setLeaderboardMode('day')">Day</button>
-                        <button data-mode="average" onclick="setLeaderboardMode('average')">All-time</button>
-                        <button data-mode="practice" onclick="setLeaderboardMode('practice')">Practice</button>
+                    <div class="lb-top">
+                        <div class="lb-mode" id="lb-mode" role="tablist">
+                            <button class="active" data-mode="day" onclick="setLeaderboardMode('day')">Day</button>
+                            <button data-mode="average" onclick="setLeaderboardMode('average')">All-time</button>
+                            <button data-mode="practice" onclick="setLeaderboardMode('practice')">Practice</button>
+                        </div>
+                        <button class="lb-friends" id="lb-friends" onclick="toggleBoardFriends()" aria-pressed="false">Friends</button>
                     </div>
                     <div class="lb-day" id="lb-day">
                         <button class="lb-step" id="lb-prev" onclick="stepLeaderboardDay(1)" aria-label="Earlier day">‹</button>
@@ -3626,7 +3709,10 @@ Population of Tokyo?, 13960000"></textarea>
                         <button class="lb-step" id="lb-next" onclick="stepLeaderboardDay(-1)" aria-label="Later day">›</button>
                     </div>
                     <div class="day-q-avgs" id="day-q-avgs" style="display: none;"></div>
-                    <button class="past-quizzes-btn" id="leaderboard-day-link" style="display: none; margin: 8px auto 0;"></button>
+                    <div class="lb-links">
+                        <button class="past-quizzes-btn" id="leaderboard-day-link" style="display: none; margin: 8px auto 0;"></button>
+                        <button class="past-quizzes-btn" id="lb-compare-link" style="display: none;">Compare with friends</button>
+                    </div>
                 </div>
                 <ul class="leaderboard" id="leaderboard">
                     <!-- Records will be rendered here -->
@@ -3634,6 +3720,18 @@ Population of Tokyo?, 13960000"></textarea>
                 <div class="admin-only" style="text-align: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1);">
                     <button class="btn btn-danger btn-small" onclick="resetAllRecords()">Reset All Records</button>
                 </div>
+                </div>
+                <!-- Friends: your friends, then one friend's head-to-head (built in renderFriends) -->
+                <div id="friends-view" style="display: none;">
+                    <div class="friends-scroll" id="friends-scroll"></div>
+                </div>
+                <!-- One day, you and your friends side by side (from the board, head-to-head) -->
+                <div id="compare-view" style="display: none;">
+                    <div class="qb-head">
+                        <button class="qb-back" onclick="closeCompare()">‹ Back</button>
+                        <span class="qb-title" id="compare-title"></span>
+                    </div>
+                    <div class="friends-scroll" id="compare-scroll"></div>
                 </div>
                 <!-- One question of one day: every player's guess and points (opened from a Q cell) -->
                 <div id="q-breakdown" style="display: none;">
@@ -3979,6 +4077,7 @@ Population of Tokyo?, 13960000"></textarea>
             syncSigninWarning();
 
             if (!user) {
+                friendsSignedOut();
                 accountReady = true;
                 renderAccount();
                 checkScoringVersion();
@@ -4000,6 +4099,7 @@ Population of Tokyo?, 13960000"></textarea>
                     dbWrite(accountRef.child('name').set(name));
                 }
                 syncDailyWithAccount();
+                syncFriendsWithAccount();
                 spreadAccountName();
                 accountReady = true;
                 renderAccount();
@@ -4513,6 +4613,7 @@ Population of Tokyo?, 13960000"></textarea>
             document.getElementById('practice-desc').textContent = practice
                 ? `Continue · ${practice.answers.length} of ${practice.keys.length} answered`
                 : 'Enter your best guess for numerical questions';
+            renderHomePastCount();
             renderHomeNote();
         }
 
@@ -4700,6 +4801,11 @@ Population of Tokyo?, 13960000"></textarea>
             hideTestScreens();
             const today = dailyToday();
             const rows = [];
+            // Each friend's mark on each day (filled = on that day's board); the picked friend first, up to 4
+            const withKey = archiveWith();
+            const marked = (withKey ? [withKey] : []).concat(friends.filter(k => k !== withKey)).slice(0, 4)
+                .map(k => ({ k, name: friendName(k), initial: (friendName(k).trim()[0] || '?').toUpperCase() }));
+            document.getElementById('archive-tools').innerHTML = archiveToolsHtml();
             for (let day = dailyDayIndex(today) - 1; day >= dailyDayIndex(DAILY_FIRST_DAY); day--) {
                 const date = new Date(day * 86400000).toISOString().slice(0, 10);
                 const entry = dailyLocal[date];
@@ -4711,7 +4817,11 @@ Population of Tokyo?, 13960000"></textarea>
                 }
                 // This year's dates drop the year so a played row (score + squares) fits on one line
                 const label = date.slice(0, 4) === today.slice(0, 4) ? dailyLabel(date).replace(/, \d{4}$/, '') : dailyLabel(date);
-                rows.push(`<li role="button" tabindex="0" onclick="openDaily('${date}', 'archive')"><span class="archive-date">${label}</span>${status}</li>`);
+                const marks = marked.length ? `<span class="fr-marks">${marked.map(f => {
+                    const did = !!playerDayRow(date, f.k);
+                    return `<span class="fr-mark${did ? ' did' : ''}" title="${escapeHtml(f.name)}${did ? ' played' : ' didn\'t play'}">${escapeHtml(f.initial)}</span>`;
+                }).join('')}</span>` : '';
+                rows.push(`<li role="button" tabindex="0" data-date="${date}" onclick="openDaily('${date}', 'archive')"><span class="archive-left"><span class="archive-date">${label}</span>${marks}</span>${status}</li>`);
             }
             document.getElementById('daily-archive-list').innerHTML = rows.join('') || '<li>No past quizzes yet</li>';
             document.getElementById('daily-archive').style.display = 'block';
@@ -4873,6 +4983,7 @@ Population of Tokyo?, 13960000"></textarea>
             document.getElementById('daily-squares').textContent = dailySquares(entry);
             document.getElementById('final-buttons').style.display = 'none';
             document.getElementById('daily-final-buttons').style.display = 'flex';
+            fillResultCompare();
 
             document.querySelector('#daily-final-after .daily-board-title').textContent =
                 date === dailyToday() ? 'Today' : dailyLabel(date);
@@ -6047,6 +6158,7 @@ Population of Tokyo?, 13960000"></textarea>
             document.getElementById('final-categories').textContent = '';
             document.getElementById('daily-final').style.display = 'none';
             document.getElementById('daily-final-after').style.display = 'none';
+            document.getElementById('daily-compare').style.display = 'none';
             document.getElementById('final-buttons').style.display = 'flex';
             document.getElementById('daily-final-buttons').style.display = 'none';
 
@@ -6825,6 +6937,8 @@ Population of Tokyo?, 13960000"></textarea>
         function fitLeaderboard() {
             fitYouView();
             fitScrollBox(document.getElementById('qb-scroll'));
+            fitScrollBox(document.getElementById('friends-scroll'));
+            fitScrollBox(document.getElementById('compare-scroll'));
             const list = document.getElementById('leaderboard');
             if (!list || !list.offsetParent) return;
             const top = list.getBoundingClientRect().top + window.scrollY;
@@ -6864,12 +6978,15 @@ Population of Tokyo?, 13960000"></textarea>
 
         function showRecordsView(view) {
             if (qbOpen) closeQuestionBreakdown();
+            if (compareOpen) { compareOpen = null; renderCompare(); }
+            if (view === 'friends' && recordsView !== 'friends') h2hOpen = null;   // the tab opens on the list
             recordsView = view;
-            document.getElementById('records-switch-board').classList.toggle('active', view === 'board');
-            document.getElementById('records-switch-you').classList.toggle('active', view === 'you');
+            ['board', 'friends', 'you'].forEach(v => document.getElementById('records-switch-' + v).classList.toggle('active', view === v));
             document.getElementById('board-view').style.display = view === 'board' ? '' : 'none';
             document.getElementById('you-view').style.display = view === 'you' ? '' : 'none';
+            document.getElementById('friends-view').style.display = view === 'friends' ? '' : 'none';
             if (view === 'you') renderYou();
+            if (view === 'friends') renderFriends();
             requestAnimationFrame(fitLeaderboard);
         }
 
@@ -7437,12 +7554,23 @@ Population of Tokyo?, 13960000"></textarea>
                 next.remove();
                 return;
             }
-            const detail = document.createElement('li');
-            detail.className = 'leaderboard-detail score-breakdown';
-            item.after(detail);
+            const li = document.createElement('li');
+            li.className = 'leaderboard-detail score-breakdown';
+            item.after(li);
             const row = leaderboardShown[i];
             if (!row || !row.detail) return;
             const info = row.detail;
+            // The answers (or chart) go in a box of their own; under it, Add friend / Remove friend
+            const detail = document.createElement('div');
+            li.appendChild(detail);
+            if (row.key && !row.mine && row.key !== 'n_') {
+                const btn = document.createElement('button');
+                btn.className = 'you-detail-link friend-btn';
+                btn.dataset.key = row.key;
+                btn.textContent = isFriend(row.key) ? 'Remove friend' : '+ Add friend';
+                btn.onclick = event => { event.stopPropagation(); toggleFriend(row.key); };
+                li.appendChild(btn);
+            }
 
             if (info.dist) {
                 detail.innerHTML = scoreDistributionHtml(info.dist, info.avg);
@@ -7608,8 +7736,12 @@ Population of Tokyo?, 13960000"></textarea>
 
         function renderRecords() {
             fillResultOthers();
+            fillResultCompare();
+            renderHomePastCount();
             renderRecordsAsPicker();
             renderYou();
+            if (recordsView === 'friends') renderFriends();
+            if (compareOpen) renderCompare();
             if (qbOpen) renderQuestionBreakdown();   // live updates while a breakdown is open
             const list = document.getElementById('leaderboard');
             const select = document.getElementById('leaderboard-view');
@@ -7636,6 +7768,10 @@ Population of Tokyo?, 13960000"></textarea>
                 list.innerHTML = html;
             };
             leaderboardDayLink(view);
+            leaderboardCompareLink(view);
+            const fb = document.getElementById('lb-friends');
+            fb.classList.toggle('active', boardFriendsOnly);
+            fb.setAttribute('aria-pressed', String(boardFriendsOnly));
             renderDayQuestionAverages(view);
 
             if (view === 'average') {
@@ -7652,17 +7788,20 @@ Population of Tokyo?, 13960000"></textarea>
                         if (date >= player.last) { player.last = date; player.name = row.name; }
                     });
                 });
-                // Only regulars (Tim 2026-12-17: "only put users on there that have done over 10 daily quizes")
-                const rows = Object.values(players)
-                    .filter(p => p.entries.length >= ALLTIME_MIN_DAYS)
-                    .map(p => {
+                // Only regulars (Tim 2026-12-17: "only put users on there that have done over 10 daily quizes");
+                // the Friends filter shows you and your friends however many days they've played
+                const onlyFriends = boardFriendsOnly;
+                const rows = Object.entries(players)
+                    .filter(([key, p]) => onlyFriends ? (p.mine || isFriend(key)) : p.entries.length >= ALLTIME_MIN_DAYS)
+                    .map(([key, p]) => {
                         const score = dailyAverageAdjusted(p.entries);
                         // Tap a player: how their daily scores spread out (Tim 2026-12-18)
-                        return { name: p.name, score, meta: `${p.entries.length} days`, mine: p.mine,
+                        return { name: p.name, score, meta: `${p.entries.length} days`, mine: p.mine, key,
                             detail: { dist: p.entries.map(e => e.score), avg: score } };
                     })
                     .sort((a, b) => b.score - a.score).slice(0, 50);
-                show(leaderboardRows(rows, 'No players yet', `Players with ${ALLTIME_MIN_DAYS}+ daily quizzes show here.`)
+                show(onlyFriends ? leaderboardRows(rows, 'No friends yet', FRIENDS_EMPTY)
+                    : leaderboardRows(rows, 'No players yet', `Players with ${ALLTIME_MIN_DAYS}+ daily quizzes show here.`)
                     + (rows.length ? `<li class="lb-note">Players with ${ALLTIME_MIN_DAYS}+ daily quizzes</li>` : ''));
                 return;
             }
@@ -7672,16 +7811,26 @@ Population of Tokyo?, 13960000"></textarea>
                 const rows = Object.entries(dailyScoresAll[view] || {})
                     .filter(([, row]) => row && typeof row.score === 'number')
                     .map(([id, row]) => ({ name: row.name, score: row.score, mine: as ? playerKey(id, row) === as : mine.includes(id),
-                        detail: { date: view, pts: row.pts || null, g: row.g || null } }))
+                        key: playerKey(id, row), detail: { date: view, pts: row.pts || null, g: row.g || null } }))
+                    .filter(row => !boardFriendsOnly || row.mine || isFriend(row.key))
                     .sort((a, b) => b.score - a.score).slice(0, 50);
-                show(view < today
+                show(boardFriendsOnly
+                    ? leaderboardRows(rows, friends.length ? 'No friends played this day' : 'No friends yet', friends.length ? '' : FRIENDS_EMPTY)
+                    : view < today
                     ? leaderboardRows(rows, 'Nobody played this day', '')
                     : leaderboardRows(rows, 'No scores yet', 'Play the daily quiz to appear here.'));
                 return;
             }
 
             const filter = '';
-            const filteredRecords = records;
+            const filteredRecords = boardFriendsOnly
+                ? records.filter(r => isFriend(recordKey(r)) || (currentUser && r.uid === currentUser.uid))
+                : records;
+            if (boardFriendsOnly && !filteredRecords.length) {
+                leaderboardShown = [];
+                show(`<div class="no-records"><h3>${friends.length ? 'No practice tests from friends' : 'No friends yet'}</h3>${friends.length ? '' : `<p>${FRIENDS_EMPTY}</p>`}</div>`);
+                return;
+            }
 
             if (filteredRecords.length === 0) {
                 leaderboardShown = [];
@@ -7700,9 +7849,422 @@ Population of Tokyo?, 13960000"></textarea>
                 max: record.questionsAnswered * 1000,
                 meta: `${record.questionsAnswered} questions`,
                 n: record.questionsAnswered,
+                key: recordKey(record),
                 mine: as ? recordKey(record) === as : !!(currentUser && record.uid === currentUser.uid),
                 detail: { answers: record.answers ? listFromSnapshot(record.answers) : null }
             })), '', ''));
+        }
+
+        // ===== FRIENDS =====
+        // Tim 2026-12-19: "I like doing past daily quizes with other people at the same time for quizes
+        // that we missed and then comparing when we're done … making a group or friends or something so
+        // you can compare a bunch of different things and easily find the daily quizes you haven't done yet"
+        // A friend is a one-way follow of a leaderboard player: playerKey, 'u_<uid>' for an account or
+        // 'n_<name>' for a player without one (their rows get a new id every day; the name stays).
+        // Kept on this device and, signed in, in users/<uid>/friends (owner-only). Everything shown is
+        // built from the public dailyScores rows already loaded. Past days played late are kept private
+        // (never on a board), so a friend has "done" a day only if they're on that day's board.
+        const FRIENDS_KEY = 'estimatorQuizFriends';
+        const FRIENDS_OWNER_KEY = 'estimatorQuizFriendsOwner';   // uid whose list the device copy is ('' = signed out)
+        const BOARD_FRIENDS_KEY = 'estimatorQuizBoardFriends';
+        const ARCHIVE_WITH_KEY = 'estimatorQuizArchiveWith';
+        const FRIENDS_MAX = 50;
+        const FRIENDS_EMPTY = 'Tap a player on the leaderboard, then Add friend.';
+        const TIE = 0.05;   // scores are kept to 0.1
+        let friends = [];
+        try { friends = (JSON.parse(localStorage.getItem(FRIENDS_KEY)) || []).filter(k => typeof k === 'string'); } catch (e) { friends = []; }
+        let boardFriendsOnly = false;
+        try { boardFriendsOnly = localStorage.getItem(BOARD_FRIENDS_KEY) === '1'; } catch (e) {}
+        let h2hOpen = null;      // the friend whose head-to-head shows in Records → Friends
+        let compareOpen = null;  // {date, from} while Records shows one day side by side
+
+        function isFriend(key) {
+            return friends.includes(key);
+        }
+
+        function saveFriends(list, toAccount) {
+            const me = currentUser ? 'u_' + currentUser.uid : null;
+            friends = [...new Set(list)].filter(k => typeof k === 'string' && k.length > 2 && k.length <= 64 && k !== me).slice(0, FRIENDS_MAX);
+            try {
+                localStorage.setItem(FRIENDS_KEY, JSON.stringify(friends));
+                localStorage.setItem(FRIENDS_OWNER_KEY, currentUser ? currentUser.uid : '');
+            } catch (e) {}
+            if (toAccount && currentUser) dbWrite(database.ref('users/' + currentUser.uid + '/friends').set(friends.length ? friends : null));
+        }
+
+        // Signed in: the account's list is the one used. Friends added on this device while signed
+        // out are added to it once; another account's list on a shared device is not.
+        function syncFriendsWithAccount() {
+            if (!currentUser || !accountData) return;
+            const raw = accountData.friends;
+            const remote = (Array.isArray(raw) ? raw : Object.values(raw || {})).filter(k => typeof k === 'string');
+            let owner = null;
+            try { owner = localStorage.getItem(FRIENDS_OWNER_KEY); } catch (e) {}
+            const list = owner ? remote : remote.concat(friends.filter(k => !remote.includes(k)));
+            saveFriends(list, false);
+            if (JSON.stringify(friends) !== JSON.stringify(remote)) saveFriends(friends, true);
+        }
+
+        // Signing out leaves the account's list in the account
+        function friendsSignedOut() {
+            let owner = '';
+            try { owner = localStorage.getItem(FRIENDS_OWNER_KEY) || ''; } catch (e) {}
+            if (owner) saveFriends([], false);
+        }
+
+        function toggleFriend(key) {
+            const adding = !isFriend(key);
+            if (adding && friends.length >= FRIENDS_MAX) { showNotification(`Up to ${FRIENDS_MAX} friends`, 'info'); return; }
+            saveFriends(adding ? friends.concat(key) : friends.filter(k => k !== key), true);
+            showNotification(`${friendName(key)} ${adding ? 'added to' : 'removed from'} friends`, 'success');
+            document.querySelectorAll('.friend-btn').forEach(b => { if (b.dataset.key === key) b.textContent = adding ? 'Remove friend' : '+ Add friend'; });
+            if (!adding && h2hOpen === key) h2hOpen = null;
+            renderRecords();
+            if (document.getElementById('daily-archive').style.display === 'block') openDailyArchive();
+        }
+
+        function toggleBoardFriends() {
+            boardFriendsOnly = !boardFriendsOnly;
+            try { localStorage.setItem(BOARD_FRIENDS_KEY, boardFriendsOnly ? '1' : '0'); } catch (e) {}
+            leaderboardFocus = null;
+            renderRecords();
+        }
+
+        // Each player's latest name, by player key
+        let playerNamesCache = { src: null, n: -1, names: {} };
+        function playerNames() {
+            if (playerNamesCache.src === dailyScoresAll && playerNamesCache.n === records.length) return playerNamesCache.names;
+            const names = {}, when = {};
+            records.forEach(r => { if (r.name) names[recordKey(r)] = String(r.name); });
+            Object.entries(dailyScoresAll).forEach(([date, rows]) => Object.entries(rows || {}).forEach(([id, row]) => {
+                if (!row || !row.name) return;
+                const k = playerKey(id, row);
+                if (!(k in when) || date >= when[k]) { when[k] = date; names[k] = String(row.name); }
+            }));
+            playerNamesCache = { src: dailyScoresAll, n: records.length, names };
+            return names;
+        }
+
+        function friendName(key) {
+            return playerNames()[key] || (String(key).startsWith('n_') ? String(key).slice(2) : 'Player');
+        }
+
+        // Firebase gives a 5-item list back as an array or as {index: value}
+        function asList(v) {
+            if (!v || typeof v !== 'object') return [];
+            if (Array.isArray(v)) return v;
+            const out = [];
+            Object.keys(v).forEach(k => { if (/^\d+$/.test(k)) out[Number(k)] = v[k]; });
+            return out;
+        }
+
+        // A player's row on a day's board {score, pts, g} (their best, if a name played twice), or null
+        function playerDayRow(date, key) {
+            let best = null;
+            Object.entries(dailyScoresAll[date] || {}).forEach(([id, row]) => {
+                if (!row || typeof row.score !== 'number' || playerKey(id, row) !== key) return;
+                if (!best || row.score > best.score) best = { score: row.score, pts: row.pts || null, g: row.g || null };
+            });
+            return best;
+        }
+
+        // Your own result for a day: your board row, or this device's copy (a past day played late)
+        function myDayRow(date) {
+            const own = dailyLocal[date];
+            if (currentUser) {
+                const row = playerDayRow(date, 'u_' + currentUser.uid);
+                if (row) return row;
+            } else if (own && own.id) {
+                const row = (dailyScoresAll[date] || {})[own.id];
+                if (row && typeof row.score === 'number') return { score: row.score, pts: row.pts || null, g: row.g || null };
+            }
+            if (own && own.done && typeof own.score === 'number') return { score: own.score, pts: own.pts || null, g: own.guesses || null };
+            return null;
+        }
+
+        function friendsOnDay(date) {
+            return friends.filter(k => playerDayRow(date, k));
+        }
+
+        function dayResult(margin) {
+            return Math.abs(margin) < TIE ? 'T' : margin > 0 ? 'W' : 'L';
+        }
+
+        // You against one friend, over every day you both have a score (newest first)
+        function headToHead(key) {
+            const days = [];
+            boardDates(dailyToday()).forEach(date => {
+                const them = playerDayRow(date, key);
+                if (!them) return;
+                const me = myDayRow(date);
+                if (me) days.push({ date, me, them, margin: me.score - them.score });
+            });
+            const out = { days, w: 0, l: 0, t: 0, avg: null, bestWin: null, worstLoss: null, qMe: 0, qThem: 0, qSame: 0, streak: null };
+            let sum = 0;
+            days.forEach(d => {
+                const r = dayResult(d.margin);
+                if (r === 'W') { out.w++; if (!out.bestWin || d.margin > out.bestWin.margin) out.bestWin = d; }
+                else if (r === 'L') { out.l++; if (!out.worstLoss || d.margin < out.worstLoss.margin) out.worstLoss = d; }
+                else out.t++;
+                sum += d.margin;
+                // Per question: more points = the closer guess
+                const a = asList(d.me.pts), b = asList(d.them.pts);
+                for (let i = 0; i < DAILY_LENGTH; i++) {
+                    if (typeof a[i] !== 'number' || typeof b[i] !== 'number') continue;
+                    if (Math.abs(a[i] - b[i]) < TIE) out.qSame++;
+                    else if (a[i] > b[i]) out.qMe++;
+                    else out.qThem++;
+                }
+            });
+            if (days.length) out.avg = sum / days.length;
+            // Current streak: the newest shared day's result, and how many in a row before it
+            for (const d of days) {
+                const r = dayResult(d.margin);
+                if (!out.streak) out.streak = { r, n: 1 };
+                else if (out.streak.r === r) out.streak.n++;
+                else break;
+            }
+            return out;
+        }
+
+        // ----- Compare: one day, you and your friends side by side -----
+        // You first, then each friend on that day's board; [] if you haven't played it
+        function comparePlayers(date) {
+            const me = myDayRow(date);
+            if (!me) return [];
+            return [{ name: 'You', row: me, me: true }]
+                .concat(friends.map(k => ({ key: k, name: friendName(k), row: playerDayRow(date, k) })).filter(p => p.row));
+        }
+
+        // Questions down the side, players across; each question's closest guess (most points) is lit
+        function compareHtml(date, players, list) {
+            const top = values => {
+                const nums = values.filter(v => v !== null);
+                if (nums.length < 2) return null;
+                const best = Math.max(...nums);
+                return nums.every(v => Math.abs(v - best) < TIE) ? null : best;   // all the same: none lit
+            };
+            const lit = (v, best) => best !== null && v !== null && Math.abs(v - best) < TIE ? 'closer' : '';
+            const head = '<tr><th></th>' + players.map(p => `<th title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</th>`).join('') + '</tr>';
+            const body = list.map((item, i) => {
+                const max = dailyQuestionMax(item.text);
+                const pts = players.map(p => { const v = asList(p.row.pts)[i]; return typeof v === 'number' && isFinite(v) ? v : null; });
+                const best = top(pts);
+                return `<tr><td class="cmp-q"><span class="cmp-title" title="${escapeHtml(item.text)}">${i + 1}. ${escapeHtml(questionTitle(item.key) || item.text)}</span>`
+                    + `<span class="cmp-ans">Answer <strong>${shortNumber(item.answer)}</strong></span></td>`
+                    + players.map((p, j) => {
+                        const g = asList(p.row.g)[i], v = pts[j];
+                        return `<td class="${lit(v, best)}"><div class="cmp-g"${typeof g === 'number' ? ` title="${fullNumber(g)}"` : ''}>${typeof g === 'number' ? shortNumber(g) : '–'}</div>`
+                            + `<div class="cmp-p" style="color: ${v === null ? '#888' : scoreColor(v / max)}">${v === null ? '–' : Math.round(v).toLocaleString('en-US')}</div></td>`;
+                    }).join('') + '</tr>';
+            }).join('');
+            const bestTotal = top(players.map(p => p.row.score));
+            const total = '<tr class="cmp-total"><td class="cmp-q">Total</td>' + players.map(p =>
+                `<td class="${lit(p.row.score, bestTotal)}" style="color: ${scoreColor(p.row.score / 5000)}">${Math.round(p.row.score).toLocaleString('en-US')}</td>`).join('') + '</tr>';
+            return `<table class="cmp-table" data-date="${date}"><thead>${head}</thead><tbody>${body}${total}</tbody></table>`;
+        }
+
+        // The daily's results: when friends played the same day, compare right under the score
+        function fillResultCompare() {
+            const box = document.getElementById('daily-compare');
+            if (!box) return;
+            const date = dailyShown;
+            const onResults = !!date && document.getElementById('final-results').style.display === 'block'
+                && document.getElementById('daily-final').style.display !== 'none';
+            const players = onResults ? comparePlayers(date) : [];
+            if (players.length < 2) {
+                if (box.style.display !== 'none') { box.style.display = 'none'; box.innerHTML = ''; box.dataset.html = ''; }
+                return;
+            }
+            const list = dailyQuestionCache[date];
+            if (!list) { loadDailyQuestions(date).then(() => { if (dailyShown === date) fillResultCompare(); }).catch(() => {}); return; }
+            const html = '<h3>You vs friends</h3>' + compareHtml(date, players, list);
+            if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; }
+            box.style.display = '';
+        }
+
+        // Under a past day's board: compare, once you've played it and a friend is on it
+        function leaderboardCompareLink(view) {
+            const link = document.getElementById('lb-compare-link');
+            const ok = view !== 'average' && view !== 'practice' && !recordsAsKey() && !!myDayRow(view) && friendsOnDay(view).length > 0;
+            link.style.display = ok ? 'block' : 'none';
+            link.onclick = () => openCompare(view, recordsView);
+        }
+
+        function openCompare(date, from) {
+            if (qbOpen) { qbOpen = null; renderQuestionBreakdown(); }
+            compareOpen = { date, from };
+            renderCompare();
+            document.getElementById('compare-scroll').scrollTop = 0;
+        }
+
+        // Back goes to where the compare was opened from (the board or a head-to-head)
+        function closeCompare() {
+            compareOpen = null;
+            renderCompare();
+        }
+
+        function renderCompare() {
+            const open = !!compareOpen;
+            document.getElementById('records-switch').style.display = open ? 'none' : '';
+            document.getElementById('board-view').style.display = !open && recordsView === 'board' ? '' : 'none';
+            document.getElementById('friends-view').style.display = !open && recordsView === 'friends' ? '' : 'none';
+            document.getElementById('records-as').classList.toggle('qb-hide', open);
+            document.getElementById('compare-view').style.display = open ? '' : 'none';
+            if (!open) { requestAnimationFrame(fitLeaderboard); return; }
+            const { date } = compareOpen;
+            document.getElementById('compare-title').textContent = dailyLabel(date);
+            const scroll = document.getElementById('compare-scroll');
+            const fill = list => {
+                if (!compareOpen || compareOpen.date !== date) return;
+                const players = comparePlayers(date);
+                const html = players.length ? compareHtml(date, players, list) : '<p class="detail-note">Play this quiz to compare.</p>';
+                if (scroll.dataset.html !== html) { scroll.dataset.html = html; scroll.innerHTML = html; }
+                requestAnimationFrame(fitLeaderboard);
+            };
+            if (dailyQuestionCache[date]) fill(dailyQuestionCache[date]);
+            else {
+                scroll.dataset.html = '';
+                scroll.innerHTML = '<p class="detail-note">Loading…</p>';
+                loadDailyQuestions(date).then(fill).catch(() => {
+                    if (compareOpen && compareOpen.date === date) scroll.innerHTML = '<p class="detail-note">Couldn\'t load the questions.</p>';
+                });
+            }
+            requestAnimationFrame(fitLeaderboard);
+        }
+
+        // ----- Records → Friends: the list, then one friend's head-to-head -----
+        function openHeadToHead(key) {
+            h2hOpen = key;
+            renderFriends();
+            document.getElementById('friends-scroll').scrollTop = 0;
+        }
+
+        function closeHeadToHead() {
+            h2hOpen = null;
+            renderFriends();
+        }
+
+        // Red → green by your share: all yours is green, all theirs red
+        function shareColor(mine, theirs) {
+            return mine + theirs ? scoreColor(0.2 + 0.5 * mine / (mine + theirs)) : '';
+        }
+
+        function signedNumber(v) {
+            const r = Math.round(v);
+            return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toLocaleString('en-US');
+        }
+
+        function renderFriends() {
+            const box = document.getElementById('friends-scroll');
+            if (!box || recordsView !== 'friends') return;
+            if (h2hOpen && !isFriend(h2hOpen)) h2hOpen = null;
+            let html;
+            if (h2hOpen) {
+                html = headToHeadHtml(h2hOpen);
+            } else if (!friends.length) {
+                html = `<div class="no-records"><h3>No friends yet</h3><p>${FRIENDS_EMPTY}</p></div>`;
+            } else {
+                const list = friends.map(k => ({ k, name: friendName(k), h: headToHead(k) }))
+                    .sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
+                html = '<ul class="leaderboard friends-list">' + list.map(f => `
+                    <li class="leaderboard-item tappable" role="button" tabindex="0" data-key="${escapeHtml(f.k)}" onclick="openHeadToHead(this.dataset.key)">
+                        <div class="leaderboard-info">
+                            <div class="leaderboard-name">${escapeHtml(f.name)}</div>
+                            <div class="leaderboard-meta">${f.h.days.length ? `${f.h.days.length} shared day${f.h.days.length === 1 ? '' : 's'} · W–L–T` : 'No shared days yet'}</div>
+                        </div>
+                        <span class="leaderboard-score" style="color: ${shareColor(f.h.w, f.h.l) || '#aaa'}">${f.h.days.length ? `${f.h.w}–${f.h.l}–${f.h.t}` : '–'}</span>
+                    </li>`).join('') + '</ul>';
+            }
+            if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; }
+            requestAnimationFrame(fitLeaderboard);
+        }
+
+        function headToHeadHtml(key) {
+            const h = headToHead(key);
+            const name = escapeHtml(friendName(key));
+            const remove = `<button class="you-detail-link friend-btn h2h-remove" data-key="${escapeHtml(key)}" onclick="toggleFriend(this.dataset.key)">Remove friend</button>`;
+            let html = `<div class="qb-head"><button class="qb-back" onclick="closeHeadToHead()">‹ Back</button><span class="qb-title">You vs ${name}</span></div>`;
+            if (!h.days.length) return html + '<p class="detail-note">No days you\'ve both played yet.</p>' + remove;
+            const num = (value, label, color, id) => `<div><div class="you-num" id="${id}"${color ? ` style="color: ${color}"` : ''}>${value}</div><div class="you-num-label">${label}</div></div>`;
+            const streakColor = { W: scoreColor(1), L: scoreColor(0), T: '' }[h.streak.r];
+            html += '<div class="you-numbers">'
+                + num(`${h.w}–${h.l}–${h.t}`, 'W–L–T', shareColor(h.w, h.l), 'h2h-record')
+                + num(signedNumber(h.avg), 'Avg margin', Math.abs(h.avg) < 0.5 ? '' : scoreColor(0.45 + h.avg / 2000), 'h2h-margin')
+                + num(`${h.streak.r}${h.streak.n}`, 'Streak', streakColor, 'h2h-streak')
+                + num(`${h.qMe}–${h.qThem}`, 'Closer Qs', shareColor(h.qMe, h.qThem), 'h2h-closer')
+                + '</div>';
+            const line = (label, d, id) => d
+                ? `<div id="${id}">${label} <span class="tap" onclick="openCompare('${d.date}', 'friends')">${dailyLabel(d.date)}</span> · <strong style="color: ${scoreColor(d.margin > 0 ? 1 : 0)}">${signedNumber(d.margin)}</strong></div>`
+                : `<div id="${id}">${label} –</div>`;
+            html += '<div class="h2h-lines">' + line('Biggest win', h.bestWin, 'h2h-best') + line('Biggest loss', h.worstLoss, 'h2h-worst')
+                + (h.qSame ? `<div>Same points on ${h.qSame} question${h.qSame === 1 ? '' : 's'}</div>` : '') + '</div>';
+            html += '<h3 class="you-title">Shared days</h3><div class="h2h-days">' + h.days.map(d => `
+                <div class="h2h-day" role="button" tabindex="0" data-date="${d.date}" onclick="openCompare('${d.date}', 'friends')">
+                    <span>${dailyLabel(d.date)}</span>
+                    <span>${Math.round(d.me.score).toLocaleString('en-US')} – ${Math.round(d.them.score).toLocaleString('en-US')}</span>
+                    <span class="h2h-m" style="color: ${dayResult(d.margin) === 'T' ? '#ccc' : scoreColor(d.margin > 0 ? 1 : 0)}">${dayResult(d.margin) === 'T' ? 'Tie' : signedNumber(d.margin)}</span>
+                </div>`).join('') + '</div>' + remove;
+            return html;
+        }
+
+        // ----- Past quizzes: who played each day, and the next one nobody's done -----
+        // The friend picked for "Next one neither of us has done" (the first friend by default)
+        function archiveWith() {
+            let pick = '';
+            try { pick = localStorage.getItem(ARCHIVE_WITH_KEY) || ''; } catch (e) {}
+            return isFriend(pick) ? pick : (friends[0] || '');
+        }
+
+        function setArchiveWith(key) {
+            try { localStorage.setItem(ARCHIVE_WITH_KEY, key); } catch (e) {}
+            openDailyArchive();
+        }
+
+        function youDidDay(date) {
+            return !!myDayRow(date);
+        }
+
+        // Past days, newest first: the first one neither you nor the picked friend has done
+        function nextMissedDay(withKey) {
+            const today = dailyToday();
+            for (let day = dailyDayIndex(today) - 1; day >= dailyDayIndex(DAILY_FIRST_DAY); day--) {
+                const date = new Date(day * 86400000).toISOString().slice(0, 10);
+                if (!youDidDay(date) && !(withKey && playerDayRow(date, withKey))) return date;
+            }
+            return null;
+        }
+
+        function openNextMissed() {
+            const date = nextMissedDay(archiveWith());
+            if (date) openDaily(date, 'archive');
+        }
+
+        function archiveToolsHtml() {
+            const withKey = archiveWith();
+            const next = nextMissedDay(withKey);
+            const label = !next ? 'All done' : withKey ? 'Next one neither of us has done' : 'Next one you haven\'t done';
+            const pick = friends.length > 1
+                ? `<select id="archive-with" aria-label="With" onchange="setArchiveWith(this.value)">${friends.map(k =>
+                    `<option value="${escapeHtml(k)}"${k === withKey ? ' selected' : ''}>${escapeHtml(friendName(k))}</option>`).join('')}</select>`
+                : '';
+            const note = friends.length ? 'Filled letter = that friend played the day' : 'Add friends by tapping a player on the leaderboard';
+            return pick + `<button class="btn btn-primary btn-small" id="archive-next" onclick="openNextMissed()"${next ? ` data-date="${next}"` : ' disabled'}>${label}</button>`
+                + `<div class="archive-note">${note}</div>`;
+        }
+
+        // Home: how many past dailies you haven't played, beside "Past quizzes"
+        function renderHomePastCount() {
+            const btn = document.getElementById('home-past-btn');
+            if (!btn) return;
+            const today = dailyToday();
+            let n = 0;
+            for (let day = dailyDayIndex(today) - 1; day >= dailyDayIndex(DAILY_FIRST_DAY); day--) {
+                const entry = dailyLocal[new Date(day * 86400000).toISOString().slice(0, 10)];
+                if (!entry || !entry.done) n++;
+            }
+            if (n) btn.dataset.count = `${n} to play`;
+            else delete btn.dataset.count;
         }
 
         // ===== MULTIPLIER ADJUSTMENT =====
