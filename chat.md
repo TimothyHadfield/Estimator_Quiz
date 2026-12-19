@@ -216,3 +216,9 @@ _One entry per session, newest at the bottom, capped at 60 KB. Older entries are
 - **Built:** efdd38c (index.html, database.rules.json, tools/friends-check.mjs); rules deployed.
 - **Verified how:** friends-check 97/97 local and live (WebKit 393×659 + Chrome 1440×900; 34 of 45 failed on old main); dist 18/18, dec17 47/47, fresh 9/9, records-ux 31/31, home-ux 21/21; emulator rules check (old rules refuse the owner's save, new pass 10/10; move-rules still passes); live claude-test sync check 7/7 (saved, second device gets it, removed → null).
 - **Open:** a friend's past-day (late) plays are private, so playing a missed day together does NOT show them in compare or the Past quizzes marks. Needs Tim's go to publish late plays.
+
+## 2026-12-19 · Late plays count for friends (builder, manager's brief)
+- **Asked:** same Tim quote ("…for quizes that we missed and then comparing when we're done"); manager decided to publish late plays to a separate public `dailyLate` node, friend features only, never boards/averages, on-day row wins, going forward only.
+- **Built:** 0ffb3df (index.html, database.rules.json, tools/late-check.mjs); `dailyLate` rule deployed; progress.md trimmed (older Goal blocks → `docs/archive/progress-2026-12-19.md`, verbatim, line-compared 0 diffs).
+- **Verified how:** late-check 62/62 local and live (WebKit 393×659 + Chrome 1440×900; 30/52 on 0d9fa5b); friends 97 (local + live), dist 18, dec17 47, home-ux 21; emulator old 13/17 → new 17/17 (forged + bad shapes refused), move-rules passes; live claude-test late play of 2026-12-03 → real dailyLate row, no board row, both test rows deleted after.
+- **Open:** Tim's calls on the "late" wording/pill and the faded+dashed mark; nothing else.
