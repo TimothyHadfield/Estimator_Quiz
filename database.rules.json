@@ -160,6 +160,34 @@
         }
       }
     },
+    "dailyLate": {
+      ".read": true,
+      "$date": {
+        "$id": {
+          ".write": "(!data.exists() && newData.exists() && $date.matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) && (!$id.beginsWith('u_') || (auth != null && $id === 'u_' + auth.uid)) && newData.child('score').val() - (newData.child('pts/0').val() + newData.child('pts/1').val() + newData.child('pts/2').val() + newData.child('pts/3').val() + newData.child('pts/4').val()) < 0.5 && (newData.child('pts/0').val() + newData.child('pts/1').val() + newData.child('pts/2').val() + newData.child('pts/3').val() + newData.child('pts/4').val()) - newData.child('score').val() < 0.5) || (data.exists() && newData.exists() && auth != null && $id === 'u_' + auth.uid && newData.child('score').val() === data.child('score').val())",
+          ".validate": "newData.hasChildren(['name', 'score', 'pts', 'g']) && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 20 && newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('score').val() <= 5000",
+          "name": {
+            ".validate": true
+          },
+          "score": {
+            ".validate": true
+          },
+          "pts": {
+            "$i": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000 && $i.matches(/^[0-4]$/)"
+            }
+          },
+          "g": {
+            "$i": {
+              ".validate": "newData.isNumber() && $i.matches(/^[0-4]$/)"
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
     "calibration": {
       "claims": {
         ".read": "auth != null",

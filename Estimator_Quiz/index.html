@@ -2063,6 +2063,15 @@
             color: #8fa2ff; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center;
         }
         .fr-mark.did { background: #667eea; border-color: #667eea; color: white; }
+        .fr-mark.did.late { background: rgba(102,126,234,0.4); border-style: dashed; border-color: #8fa2ff; }
+        /* A result played after its day (friend features only) */
+        .late-tag {
+            display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 6px;
+            border: 1px solid rgba(255,255,255,0.25); color: #aaa;
+            font-size: 0.72em; font-weight: 600; line-height: 1.5; vertical-align: middle;
+        }
+        .cmp-table th .cmp-name { display: block; overflow: hidden; text-overflow: ellipsis; }
+        .cmp-table th .late-tag { margin: 2px 0 0; }
         .archive-tools { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
         .archive-tools select { min-width: 0; max-width: 150px; padding: 8px 30px 8px 12px; background-position: right 10px center; }
         .archive-note { flex-basis: 100%; color: #888; font-size: 0.8em; }
@@ -4320,6 +4329,12 @@ Population of Tokyo?, 13960000"></textarea>
                     dbWrite(database.ref('dailyScores/' + date + '/u_' + uid + '/name').set(name));
                 }
             });
+            Object.keys(dailyLateAll).forEach(date => {
+                const row = (dailyLateAll[date] || {})['u_' + uid];
+                if (row && row.name !== name) {
+                    dbWrite(database.ref('dailyLate/' + date + '/u_' + uid + '/name').set(name));
+                }
+            });
             records.forEach(record => {
                 if (record.uid === uid && record._key && record.name !== name) {
                     dbWrite(database.ref('records/' + record._key + '/name').set(name));
@@ -4818,8 +4833,8 @@ Population of Tokyo?, 13960000"></textarea>
                 // This year's dates drop the year so a played row (score + squares) fits on one line
                 const label = date.slice(0, 4) === today.slice(0, 4) ? dailyLabel(date).replace(/, \d{4}$/, '') : dailyLabel(date);
                 const marks = marked.length ? `<span class="fr-marks">${marked.map(f => {
-                    const did = !!playerDayRow(date, f.k);
-                    return `<span class="fr-mark${did ? ' did' : ''}" title="${escapeHtml(f.name)}${did ? ' played' : ' didn\'t play'}">${escapeHtml(f.initial)}</span>`;
+                    const row = playerDayRow(date, f.k), did = !!row, late = did && row.late;
+                    return `<span class="fr-mark${did ? ' did' : ''}${late ? ' late' : ''}" title="${escapeHtml(f.name)}${late ? ' played late' : did ? ' played' : ' didn\'t play'}">${escapeHtml(f.initial)}</span>`;
                 }).join('')}</span>` : '';
                 rows.push(`<li role="button" tabindex="0" data-date="${date}" onclick="openDaily('${date}', 'archive')"><span class="archive-left"><span class="archive-date">${label}</span>${marks}</span>${status}</li>`);
             }
@@ -4923,11 +4938,14 @@ Population of Tokyo?, 13960000"></textarea>
             entry.done = true;
             entry.id = currentUser ? 'u_' + currentUser.uid : database.ref('dailyScores/' + date).push().key;
             if (!entry.late) entry.unsent = true;
+            else entry.lateUnsent = true;
             saveDailyLocal();
 
             // One row on today's board, with each answer so others can tap it open. A signed-in
-            // player who already has one is refused by the rules. Past-day plays stay off the board.
+            // player who already has one is refused by the rules. Past-day plays stay off the board:
+            // they go to dailyLate instead, which only the friend features read.
             if (!entry.late) sendDailyScore(date);
+            else sendLateScore(date);
             if (currentUser) {
                 dbWrite(database.ref('users/' + currentUser.uid + '/daily/' + date).set(dailyAccountRecord(entry)));
             }
@@ -4964,6 +4982,38 @@ Population of Tokyo?, 13960000"></textarea>
                 }
                 if (entry.id.startsWith('u_') && !(currentUser && entry.id === 'u_' + currentUser.uid)) return;
                 sendDailyScore(date);
+            });
+            resendLateScores();
+        }
+
+        // A past day played late: one row in dailyLate/<date>/<id> (same shape and id as a board row).
+        // Never on a leaderboard or in an average; friends see it in compare, head-to-head and Past quizzes.
+        // Only plays finished since this was added are sent (entry.lateUnsent), nothing older.
+        const lateSending = {};
+        function sendLateScore(date) {
+            const entry = dailyLocal[date];
+            if (!entry || !entry.id || lateSending[date]) return;
+            lateSending[date] = true;
+            const settled = () => {
+                delete lateSending[date];
+                const now = dailyLocal[date];
+                if (now && now.lateUnsent) { delete now.lateUnsent; saveDailyLocal(); }
+            };
+            database.ref('dailyLate/' + date + '/' + entry.id).set({ name: entry.name, score: entry.score, pts: entry.pts, g: entry.guesses })
+                .then(settled, err => {
+                    console.warn('Late score not saved:', err);
+                    settled();   // refused by the rules: already there
+                });
+        }
+
+        function resendLateScores() {
+            if (!dailyLateLoaded || !accountReady) return;
+            Object.keys(dailyLocal).forEach(date => {
+                const entry = dailyLocal[date];
+                if (!entry || !entry.lateUnsent || !entry.done || !entry.late || !entry.id || lateSending[date]) return;
+                if ((dailyLateAll[date] || {})[entry.id]) { delete entry.lateUnsent; saveDailyLocal(); return; }
+                if (entry.id.startsWith('u_') && !(currentUser && entry.id === 'u_' + currentUser.uid)) return;
+                sendLateScore(date);
             });
         }
 
@@ -6926,6 +6976,8 @@ Population of Tokyo?, 13960000"></textarea>
         // The leaderboard shows one of: a day's daily quiz scores (today by default), every
         // player's all-time average daily score, or the practice test records.
         let dailyScoresAll = {};   // dailyScores/<date>/<id> = {name, score}
+        let dailyLateAll = {};     // dailyLate/<date>/<id>: past days played late (friend features only)
+        let dailyLateLoaded = false;
 
         // The Records list ends at the bottom of the screen and scrolls inside itself, so the page doesn't
         // Room kept at the bottom for the "Not signed in" line, so the panel ends above it
@@ -7862,8 +7914,8 @@ Population of Tokyo?, 13960000"></textarea>
         // A friend is a one-way follow of a leaderboard player: playerKey, 'u_<uid>' for an account or
         // 'n_<name>' for a player without one (their rows get a new id every day; the name stays).
         // Kept on this device and, signed in, in users/<uid>/friends (owner-only). Everything shown is
-        // built from the public dailyScores rows already loaded. Past days played late are kept private
-        // (never on a board), so a friend has "done" a day only if they're on that day's board.
+        // built from the public dailyScores rows already loaded, plus dailyLate (past days played late,
+        // since 2026-12-19): those count here, tagged "late", but never on a board or in an average.
         const FRIENDS_KEY = 'estimatorQuizFriends';
         const FRIENDS_OWNER_KEY = 'estimatorQuizFriendsOwner';   // uid whose list the device copy is ('' = signed out)
         const BOARD_FRIENDS_KEY = 'estimatorQuizBoardFriends';
@@ -7933,7 +7985,7 @@ Population of Tokyo?, 13960000"></textarea>
         // Each player's latest name, by player key
         let playerNamesCache = { src: null, n: -1, names: {} };
         function playerNames() {
-            if (playerNamesCache.src === dailyScoresAll && playerNamesCache.n === records.length) return playerNamesCache.names;
+            if (playerNamesCache.src === dailyScoresAll && playerNamesCache.late === dailyLateAll && playerNamesCache.n === records.length) return playerNamesCache.names;
             const names = {}, when = {};
             records.forEach(r => { if (r.name) names[recordKey(r)] = String(r.name); });
             Object.entries(dailyScoresAll).forEach(([date, rows]) => Object.entries(rows || {}).forEach(([id, row]) => {
@@ -7941,7 +7993,13 @@ Population of Tokyo?, 13960000"></textarea>
                 const k = playerKey(id, row);
                 if (!(k in when) || date >= when[k]) { when[k] = date; names[k] = String(row.name); }
             }));
-            playerNamesCache = { src: dailyScoresAll, n: records.length, names };
+            // A player seen only in late plays still gets a name
+            Object.values(dailyLateAll).forEach(rows => Object.entries(rows || {}).forEach(([id, row]) => {
+                if (!row || !row.name) return;
+                const k = playerKey(id, row);
+                if (!(k in names)) names[k] = String(row.name);
+            }));
+            playerNamesCache = { src: dailyScoresAll, late: dailyLateAll, n: records.length, names };
             return names;
         }
 
@@ -7958,17 +8016,21 @@ Population of Tokyo?, 13960000"></textarea>
             return out;
         }
 
-        // A player's row on a day's board {score, pts, g} (their best, if a name played twice), or null
+        // A player's result for a day {score, pts, g, late}: their row on that day's board (their best, if a
+        // name played twice), else their late play (dailyLate, late: true); the on-day row wins. Or null.
         function playerDayRow(date, key) {
-            let best = null;
-            Object.entries(dailyScoresAll[date] || {}).forEach(([id, row]) => {
-                if (!row || typeof row.score !== 'number' || playerKey(id, row) !== key) return;
-                if (!best || row.score > best.score) best = { score: row.score, pts: row.pts || null, g: row.g || null };
-            });
-            return best;
+            const pick = (rows, late) => {
+                let best = null;
+                Object.entries(rows || {}).forEach(([id, row]) => {
+                    if (!row || typeof row.score !== 'number' || playerKey(id, row) !== key) return;
+                    if (!best || row.score > best.score) best = { score: row.score, pts: row.pts || null, g: row.g || null, late };
+                });
+                return best;
+            };
+            return pick(dailyScoresAll[date], false) || pick(dailyLateAll[date], true);
         }
 
-        // Your own result for a day: your board row, or this device's copy (a past day played late)
+        // Your own result for a day: your board row, your late play, or this device's copy
         function myDayRow(date) {
             const own = dailyLocal[date];
             if (currentUser) {
@@ -7976,10 +8038,17 @@ Population of Tokyo?, 13960000"></textarea>
                 if (row) return row;
             } else if (own && own.id) {
                 const row = (dailyScoresAll[date] || {})[own.id];
-                if (row && typeof row.score === 'number') return { score: row.score, pts: row.pts || null, g: row.g || null };
+                if (row && typeof row.score === 'number') return { score: row.score, pts: row.pts || null, g: row.g || null, late: false };
+                const lateRow = (dailyLateAll[date] || {})[own.id];
+                if (lateRow && typeof lateRow.score === 'number') return { score: lateRow.score, pts: lateRow.pts || null, g: lateRow.g || null, late: true };
             }
-            if (own && own.done && typeof own.score === 'number') return { score: own.score, pts: own.pts || null, g: own.guesses || null };
+            if (own && own.done && typeof own.score === 'number') return { score: own.score, pts: own.pts || null, g: own.guesses || null, late: !!own.late };
             return null;
+        }
+
+        // The small "late" tag beside a result played after its day
+        function lateTag(row) {
+            return row && row.late ? '<span class="late-tag" title="Played after its day">late</span>' : '';
         }
 
         function friendsOnDay(date) {
@@ -8045,7 +8114,7 @@ Population of Tokyo?, 13960000"></textarea>
                 return nums.every(v => Math.abs(v - best) < TIE) ? null : best;   // all the same: none lit
             };
             const lit = (v, best) => best !== null && v !== null && Math.abs(v - best) < TIE ? 'closer' : '';
-            const head = '<tr><th></th>' + players.map(p => `<th title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</th>`).join('') + '</tr>';
+            const head = '<tr><th></th>' + players.map(p => `<th title="${escapeHtml(p.name)}${p.row.late ? ' (played late)' : ''}"><span class="cmp-name">${escapeHtml(p.name)}</span>${lateTag(p.row)}</th>`).join('') + '</tr>';
             const body = list.map((item, i) => {
                 const max = dailyQuestionMax(item.text);
                 const pts = players.map(p => { const v = asList(p.row.pts)[i]; return typeof v === 'number' && isFinite(v) ? v : null; });
@@ -8201,7 +8270,7 @@ Population of Tokyo?, 13960000"></textarea>
                 + (h.qSame ? `<div>Same points on ${h.qSame} question${h.qSame === 1 ? '' : 's'}</div>` : '') + '</div>';
             html += '<h3 class="you-title">Shared days</h3><div class="h2h-days">' + h.days.map(d => `
                 <div class="h2h-day" role="button" tabindex="0" data-date="${d.date}" onclick="openCompare('${d.date}', 'friends')">
-                    <span>${dailyLabel(d.date)}</span>
+                    <span>${dailyLabel(d.date)}${d.me.late || d.them.late ? lateTag({ late: true }) : ''}</span>
                     <span>${Math.round(d.me.score).toLocaleString('en-US')} – ${Math.round(d.them.score).toLocaleString('en-US')}</span>
                     <span class="h2h-m" style="color: ${dayResult(d.margin) === 'T' ? '#ccc' : scoreColor(d.margin > 0 ? 1 : 0)}">${dayResult(d.margin) === 'T' ? 'Tie' : signedNumber(d.margin)}</span>
                 </div>`).join('') + '</div>' + remove;
@@ -8248,7 +8317,7 @@ Population of Tokyo?, 13960000"></textarea>
                 ? `<select id="archive-with" aria-label="With" onchange="setArchiveWith(this.value)">${friends.map(k =>
                     `<option value="${escapeHtml(k)}"${k === withKey ? ' selected' : ''}>${escapeHtml(friendName(k))}</option>`).join('')}</select>`
                 : '';
-            const note = friends.length ? 'Filled letter = that friend played the day' : 'Add friends by tapping a player on the leaderboard';
+            const note = friends.length ? 'Filled letter = that friend played the day (faded = late)' :'Add friends by tapping a player on the leaderboard';
             return pick + `<button class="btn btn-primary btn-small" id="archive-next" onclick="openNextMissed()"${next ? ` data-date="${next}"` : ' disabled'}>${label}</button>`
                 + `<div class="archive-note">${note}</div>`;
         }
@@ -9167,6 +9236,16 @@ Population of Tokyo?, 13960000"></textarea>
                 spreadAccountName();
                 renderRecords();
             });
+
+            // Past days played late: never on a board; read by compare, head-to-head and Past quizzes,
+            // live, so a friend who finishes the same day a minute later appears on its own
+            database.ref('dailyLate').on('value', (snapshot) => {
+                dailyLateAll = snapshot.val() || {};
+                dailyLateLoaded = true;
+                resendLateScores();
+                spreadAccountName();
+                renderRecords();
+            }, err => console.warn('Late scores not loaded:', err));
 
             // Listen for records changes
             database.ref('records').on('value', (snapshot) => {
