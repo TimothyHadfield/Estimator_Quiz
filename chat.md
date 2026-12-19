@@ -209,3 +209,10 @@ _One entry per session, newest at the bottom, capped at 60 KB. Older entries are
 - **Verified how:** read-backs 0 diffs; builder checks 47/47 new (failing on old), all old checks pass; manager looked at phone misclick + empty-day shots, live 999c5d6 393 home 659px.
 - **Went wrong:** worktree came from a stale local main (Dec 1 audit commits only on origin); builder rebased. A `firebase database:get` loop hung; one full dump used instead.
 - **Open:** Tim's wording calls; Autumn's unsigned device can still post "Autumn" rows.
+
+## 2026-12-19 · Friends, Past quizzes marks, head-to-head, compare (builder, manager's brief)
+- **Asked:** "I like doing past daily quizes with other people at the same time for quizes that we missed and then comparing when we're done. I think there should be some cool things like making a group or friends …" + "I think the past quizes button should be more clear aswell. Do your suggested improvements now." (items 1–4 + button; groups later).
+- **Decided (manager/plainest):** one-way follow by player key (`u_<uid>` or `n_<name>`, since no-account rows get a new id daily); device list + `users/<uid>/friends` when signed in; only existing public data.
+- **Built:** efdd38c (index.html, database.rules.json, tools/friends-check.mjs); rules deployed.
+- **Verified how:** friends-check 97/97 local and live (WebKit 393×659 + Chrome 1440×900; 34 of 45 failed on old main); dist 18/18, dec17 47/47, fresh 9/9, records-ux 31/31, home-ux 21/21; emulator rules check (old rules refuse the owner's save, new pass 10/10; move-rules still passes); live claude-test sync check 7/7 (saved, second device gets it, removed → null).
+- **Open:** a friend's past-day (late) plays are private, so playing a missed day together does NOT show them in compare or the Past quizzes marks. Needs Tim's go to publish late plays.
