@@ -3877,6 +3877,21 @@ Population of Tokyo?, 13960000"></textarea>
         firebase.initializeApp(firebaseConfig);
         const database = firebase.database();
 
+        // ===== FRESH DATA WHEN THE APP COMES BACK =====
+        // An iPhone home-screen app is frozen in the background and its live connection dies quietly;
+        // Firebase can take a minute or more to notice, so friends' new scores showed up late.
+        // Coming back after 5+ seconds away reconnects at once, and every live list reloads.
+        (function reconnectOnReturn() {
+            let hiddenAt = 0;
+            const reconnect = () => { database.goOffline(); database.goOnline(); };
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+                if (hiddenAt && Date.now() - hiddenAt >= 5000) reconnect();
+                hiddenAt = 0;
+            });
+            window.addEventListener('pageshow', e => { if (e.persisted) reconnect(); });
+        })();
+
         // ===== NEW BUILDS WITHOUT A HARD REFRESH =====
         // GitHub Pages lets a phone keep the page for 10 minutes (and Safari often longer), so a
         // new build could take a hard refresh to show up. On load and whenever the page comes back
@@ -6993,11 +7008,19 @@ Population of Tokyo?, 13960000"></textarea>
             fitScrollBox(document.getElementById('compare-scroll'));
             const list = document.getElementById('leaderboard');
             if (!list || !list.offsetParent) return;
+            // Laptop: the list keeps one fixed height whatever the day holds, so stepping through
+            // days with ‹ › never grows or shrinks the page (that made the screen jump under the mouse)
+            const fixed = window.innerWidth >= 700;
+            list.style.height = '';
             const top = list.getBoundingClientRect().top + window.scrollY;
             list.style.maxHeight = Math.max(200, window.innerHeight - top - 40 - signinWarningSpace()) + 'px';
+            if (fixed) list.style.height = list.style.maxHeight;
             // Whatever sits below the list (panel padding) differs by width: trim any page scroll left
             const over = document.documentElement.scrollHeight - window.innerHeight;
-            if (over > 0 && list.scrollHeight > list.clientHeight) list.style.maxHeight = Math.max(200, list.clientHeight - over) + 'px';
+            if (over > 0 && (fixed || list.scrollHeight > list.clientHeight)) {
+                list.style.maxHeight = Math.max(200, list.clientHeight - over) + 'px';
+                if (fixed) list.style.height = list.style.maxHeight;
+            }
         }
         window.addEventListener('resize', () => requestAnimationFrame(fitLeaderboard));
 
@@ -7685,7 +7708,15 @@ Population of Tokyo?, 13960000"></textarea>
         function renderDayQuestionAverages(view) {
             const box = document.getElementById('day-q-avgs');
             const avgs = view === 'average' || view === 'practice' ? [] : dailyQuestionAverages(dailyScoresAll[view]);
-            if (!avgs.some(q => q.n)) { box.style.display = 'none'; box.innerHTML = ''; return; }
+            if (!avgs.some(q => q.n)) {
+                // Laptop, Day view: keep the row's space on a day nobody played, so ‹ › doesn't move the list
+                const keep = view !== 'average' && view !== 'practice' && window.innerWidth >= 700;
+                box.style.display = keep ? '' : 'none';
+                box.style.visibility = keep ? 'hidden' : '';
+                box.innerHTML = keep ? '<div class="day-q-cell"><div class="day-q-avg">–</div><div class="you-num-label">Q1</div></div>' : '';
+                return;
+            }
+            box.style.visibility = '';
             box.style.gridTemplateColumns = `repeat(${avgs.length}, 1fr)`;
             // Each cell opens that question's breakdown (once you've finished this day's quiz)
             const openOk = breakdownAllowed(dailyLocal[view], operatorSignedIn);
