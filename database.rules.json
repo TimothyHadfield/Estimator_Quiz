@@ -303,6 +303,35 @@
             }
           }
         },
+        "dailyPartial": {
+          "$date": {
+            ".validate": "$date.matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) && newData.hasChildren(['t']) && newData.child('t').isNumber()",
+            "t": {
+              ".validate": true
+            },
+            "pts": {
+              "$i": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000 && $i.matches(/^[0-4]$/)"
+              }
+            },
+            "guesses": {
+              "$i": {
+                ".validate": "newData.isNumber() && $i.matches(/^[0-4]$/)"
+              }
+            },
+            "maxes": {
+              "$i": {
+                ".validate": "newData.isNumber() && $i.matches(/^[0-4]$/)"
+              }
+            },
+            "late": {
+              ".validate": "newData.isBoolean()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
         "tests": {
           "$t": {
             ".validate": "newData.hasChildren(['mode', 'score', 'n', 'date']) && newData.child('mode').isString() && newData.child('mode').val().length <= 20 && newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('score').val() <= 30000 && newData.child('n').isNumber() && newData.child('n').val() >= 1 && newData.child('n').val() <= 30 && newData.child('date').isNumber() && (!newData.child('category').exists() || (newData.child('category').isString() && newData.child('category').val().length <= 60))",

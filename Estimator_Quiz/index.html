@@ -2089,7 +2089,7 @@
         .h2h-lines { color: #ccc; font-size: 0.85em; margin: 2px 0 6px; }
         .h2h-lines div { padding: 3px 0; }
         .h2h-lines .tap { cursor: pointer; text-decoration: underline dotted rgba(255,255,255,0.35); text-underline-offset: 3px; }
-        .h2h-day {
+        .h2h-day, .h2h-todo {
             display: grid;
             grid-template-columns: 1fr auto auto;
             gap: 10px;
@@ -2101,7 +2101,8 @@
             cursor: pointer;
             font-variant-numeric: tabular-nums;
         }
-        .h2h-day:hover { background: rgba(255,255,255,0.04); }
+        .h2h-day:hover, .h2h-todo:hover { background: rgba(255,255,255,0.04); }
+        .h2h-todo .archive-play { min-width: 4.8em; text-align: right; }
         .h2h-day .h2h-m { font-weight: 700; min-width: 3.6em; text-align: right; }
         .h2h-remove { display: block; margin: 12px auto 0; color: #999 !important; }
         .cmp-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.85em; font-variant-numeric: tabular-nums; }
@@ -4491,7 +4492,31 @@ Population of Tokyo?, 13960000"></textarea>
             }
         }
 
+        // A daily counts as started once its first question has been shown (Tim 2026-12-20: once you've
+        // seen a question you could look it up, so it must never start over as new). runDaily makes the
+        // entry right before showing the first question, so any unfinished entry is a started one.
+        function dailyStarted(entry) {
+            return !!entry && !entry.done;
+        }
+
+        // How far a day got: -1 none, 0..4 answers so far, 6 finished
+        function dailyProgress(entry) {
+            return !entry ? -1 : entry.done ? DAILY_LENGTH + 1 : (entry.pts || []).length;
+        }
+
+        // Never write back less than this device already has: another tab (or a page the phone froze
+        // in the background) can hold an older copy, and saving it would wipe a quiz in progress.
         function saveDailyLocal() {
+            try {
+                const stored = JSON.parse(localStorage.getItem('estimatorQuizDaily')) || {};
+                const me = currentUser ? 'u_' + currentUser.uid : null;
+                Object.keys(stored).forEach(date => {
+                    const kept = stored[date], own = dailyLocal[date];
+                    if (!kept || typeof kept !== 'object') return;
+                    const mine = !dailyOwner(kept) || !me || dailyOwner(kept) === me;
+                    if (mine && (own ? dailyProgress(kept) > dailyProgress(own) : dailyStarted(kept))) dailyLocal[date] = kept;
+                });
+            } catch (e) {}
             try { localStorage.setItem('estimatorQuizDaily', JSON.stringify(dailyLocal)); } catch (e) {}
         }
 
@@ -4581,7 +4606,8 @@ Population of Tokyo?, 13960000"></textarea>
             delete aside[me];
             try { localStorage.setItem(DAILY_OTHERS_KEY, JSON.stringify(aside)); } catch (e) { return false; }
             moved.forEach(date => { delete dailyLocal[date]; });
-            returning.forEach(date => { if (!dailyLocal[date] || !dailyLocal[date].done) dailyLocal[date] = back[date]; });
+            // A day this device has got further with (e.g. continued meanwhile) keeps its own copy
+            returning.forEach(date => { if (dailyProgress(back[date]) > dailyProgress(dailyLocal[date])) dailyLocal[date] = back[date]; });
             return true;
         }
 
@@ -4600,6 +4626,19 @@ Population of Tokyo?, 13960000"></textarea>
                     changed = true;
                 }
             });
+            // Quizzes in progress on the account (started on another device, or before this device's
+            // storage was cleared): the copy with more answers wins; a finished day drops its leftover
+            const me = 'u_' + currentUser.uid;
+            const partials = accountData.dailyPartial || {};
+            Object.keys(partials).forEach(date => {
+                const p = partials[date] || {};
+                if (remote[date]) { removeDailyPartial(date); return; }
+                const theirs = { name: accountData.name, owner: me, pts: asList(p.pts), guesses: asList(p.guesses), maxes: asList(p.maxes), done: false };
+                if (p.late) theirs.late = true;
+                const own = dailyLocal[date];
+                if (own && dailyOwner(own) && dailyOwner(own) !== me) return;
+                if (dailyProgress(theirs) > dailyProgress(own)) { dailyLocal[date] = theirs; changed = true; }
+            });
             if (changed) saveDailyLocal();
 
             Object.keys(dailyLocal).forEach(date => {
@@ -4608,8 +4647,42 @@ Population of Tokyo?, 13960000"></textarea>
                     entry.owner = 'u_' + currentUser.uid;
                     saveDailyLocal();
                     dbWrite(database.ref('users/' + currentUser.uid + '/daily/' + date).set(dailyAccountRecord(entry)));
+                    if (partials[date]) removeDailyPartial(date);
+                } else if (dailyStarted(entry) && !remote[date]) {
+                    // This device's quiz in progress goes up to the account (one started signed out joins it)
+                    const owner = dailyOwner(entry);
+                    if (owner && owner !== me) return;
+                    if (!owner) { entry.owner = me; saveDailyLocal(); }
+                    const p = partials[date];
+                    if (!p || asList(p.pts).length < (entry.pts || []).length) sendDailyPartial(date);
                 }
             });
+        }
+
+        // users/<uid>/dailyPartial/<date> = {t, pts, guesses, maxes, late?}: a quiz in progress, saved when
+        // its first question shows and after each answer, removed when it's finished. Owner-only; never on
+        // a board. Quiet when refused or offline (the device copy still has it).
+        const partialSent = {};   // 'uid|date' -> answers sent this session (a refused write isn't retried in a loop)
+        function sendDailyPartial(date) {
+            const entry = dailyLocal[date];
+            if (!currentUser || !dailyStarted(entry)) return;
+            const me = 'u_' + currentUser.uid;
+            if (dailyOwner(entry) && dailyOwner(entry) !== me) return;
+            const n = (entry.pts || []).length;
+            if (n >= DAILY_LENGTH) return;   // finishing writes the result instead
+            const key = currentUser.uid + '|' + date;
+            if (partialSent[key] === n) return;
+            partialSent[key] = n;
+            const record = { t: Date.now(), pts: entry.pts || [], guesses: entry.guesses || [], maxes: entry.maxes || [] };
+            if (entry.late) record.late = true;
+            database.ref('users/' + currentUser.uid + '/dailyPartial/' + date).set(record)
+                .catch(err => console.warn('Quiz progress not saved to the account:', err));
+        }
+
+        function removeDailyPartial(date) {
+            if (!currentUser) return;
+            database.ref('users/' + currentUser.uid + '/dailyPartial/' + date).remove()
+                .catch(err => console.warn('Old quiz progress not removed:', err));
         }
 
         function dailyAccountRecord(entry) {
@@ -4632,8 +4705,8 @@ Population of Tokyo?, 13960000"></textarea>
                 squares.textContent = dailySquares(entry);
                 sub.appendChild(squares);
                 btn.textContent = 'Results';
-            } else if (entry && entry.pts && entry.pts.length > 0) {
-                sub.textContent = `${entry.pts.length} of ${DAILY_LENGTH} answered`;
+            } else if (dailyStarted(entry)) {
+                sub.textContent = `${(entry.pts || []).length} of ${DAILY_LENGTH} answered`;
                 btn.textContent = 'Continue';
             } else {
                 sub.textContent = `${DAILY_LENGTH} questions · same for everyone`;
@@ -4782,7 +4855,7 @@ Population of Tokyo?, 13960000"></textarea>
             const entry = dailyLocal[date];
             if (entry && entry.done) {
                 showDailyResults(date);
-            } else if (entry && entry.pts && entry.pts.length > 0) {
+            } else if (dailyStarted(entry)) {
                 runDaily(date, entry.name);
             } else {
                 hideTestScreens();
@@ -4831,9 +4904,8 @@ Population of Tokyo?, 13960000"></textarea>
             hideTestScreens();
             const today = dailyToday();
             const rows = [];
-            // Each friend's mark on each day (filled = on that day's board); the picked friend first, up to 4
-            const withKey = archiveWith();
-            const marked = (withKey ? [withKey] : []).concat(friends.filter(k => k !== withKey)).slice(0, 4)
+            // Each friend's mark on each day (filled = on that day's board), up to 4
+            const marked = friends.slice(0, 4)
                 .map(k => ({ k, name: friendName(k), initial: (friendName(k).trim()[0] || '?').toUpperCase() }));
             document.getElementById('archive-tools').innerHTML = archiveToolsHtml();
             for (let day = dailyDayIndex(today) - 1; day >= dailyDayIndex(DAILY_FIRST_DAY); day--) {
@@ -4842,7 +4914,7 @@ Population of Tokyo?, 13960000"></textarea>
                 let status = '<span class="archive-play">Play</span>';
                 if (entry && entry.done) {
                     status = `<span>${dailyScoreText(entry)} <span class="squares-together">${dailySquares(entry)}</span></span>`;
-                } else if (entry && entry.pts && entry.pts.length > 0) {
+                } else if (dailyStarted(entry)) {
                     status = '<span class="archive-play">Continue</span>';
                 }
                 // This year's dates drop the year so a played row (score + squares) fits on one line
@@ -4879,8 +4951,14 @@ Population of Tokyo?, 13960000"></textarea>
                     showDailyResults(date);
                     return;
                 }
+                // From here the quiz counts as started (its question is about to show): saved on this
+                // device and, signed in, in the account, so a reload or another device says Continue
+                if (currentUser && !dailyOwner(entry)) entry.owner = 'u_' + currentUser.uid;
                 dailyLocal[date] = entry;
                 saveDailyLocal();
+                if (dailyLocal[date] !== entry) { runDaily(date, name); return; }   // another tab got further: go on from there
+                sendDailyPartial(date);
+                renderFriends();   // laptop: the friend's list beside the quiz now says Continue
 
                 testState.playerName = entry.name;
                 testState.isDaily = true;
@@ -4934,6 +5012,7 @@ Population of Tokyo?, 13960000"></textarea>
             entry.guesses = testState.answers.map(a => a.userAnswer);
             entry.maxes = testState.answers.map(a => dailyQuestionMax(a.question));
             saveDailyLocal();
+            sendDailyPartial(testState.dailyDate);
         }
 
         function finishDaily() {
@@ -4963,6 +5042,7 @@ Population of Tokyo?, 13960000"></textarea>
             else sendLateScore(date);
             if (currentUser) {
                 dbWrite(database.ref('users/' + currentUser.uid + '/daily/' + date).set(dailyAccountRecord(entry)));
+                removeDailyPartial(date);
             }
         }
 
@@ -7575,22 +7655,27 @@ Population of Tokyo?, 13960000"></textarea>
             const link = document.getElementById('leaderboard-day-link');
             if (view === 'average' || view === 'practice') { link.style.display = 'none'; return; }
             const entry = dailyLocal[view];
-            link.textContent = entry && entry.done ? 'Your results' : view === dailyToday() ? "Play today's quiz" : 'Play this quiz';
-            link.onclick = async () => {
-                if (testState.isActive) {
-                    // The board is beside the quiz on a laptop
-                    if (!testState.isDaily && !await confirmLeaveTest()) return;
-                    resetTest();
-                }
-                switchTab('test');
-                if (entry && entry.done) {
-                    dailyFrom = view === dailyToday() ? 'home' : 'archive';
-                    showDailyResults(view);
-                } else {
-                    openDaily(view, view === dailyToday() ? 'home' : 'archive');
-                }
-            };
+            const which = view === dailyToday() ? "today's quiz" : 'this quiz';
+            link.textContent = entry && entry.done ? 'Your results' : (dailyStarted(entry) ? 'Continue ' : 'Play ') + which;
+            link.onclick = () => playDayFromRecords(view);
             link.style.display = 'block';
+        }
+
+        // From Records: a day's quiz opens on the quiz screen (results if done, else start or continue)
+        async function playDayFromRecords(date) {
+            if (testState.isActive) {
+                // The board is beside the quiz on a laptop
+                if (!testState.isDaily && !await confirmLeaveTest()) return;
+                resetTest();
+            }
+            switchTab('test');
+            const from = date === dailyToday() ? 'home' : 'archive';
+            if (dailyLocal[date] && dailyLocal[date].done) {
+                dailyFrom = from;
+                showDailyResults(date);
+            } else {
+                openDaily(date, from);
+            }
         }
 
         // Tapping a leaderboard row opens that player's answers and points under it
@@ -7950,7 +8035,6 @@ Population of Tokyo?, 13960000"></textarea>
         const FRIENDS_KEY = 'estimatorQuizFriends';
         const FRIENDS_OWNER_KEY = 'estimatorQuizFriendsOwner';   // uid whose list the device copy is ('' = signed out)
         const BOARD_FRIENDS_KEY = 'estimatorQuizBoardFriends';
-        const ARCHIVE_WITH_KEY = 'estimatorQuizArchiveWith';
         const FRIENDS_MAX = 50;
         const FRIENDS_EMPTY = 'Tap a player on the leaderboard, then Add friend.';
         const TIE = 0.05;   // scores are kept to 0.1
@@ -8265,13 +8349,13 @@ Population of Tokyo?, 13960000"></textarea>
             } else if (!friends.length) {
                 html = `<div class="no-records"><h3>No friends yet</h3><p>${FRIENDS_EMPTY}</p></div>`;
             } else {
-                const list = friends.map(k => ({ k, name: friendName(k), h: headToHead(k) }))
+                const list = friends.map(k => ({ k, name: friendName(k), h: headToHead(k), todo: friendDaysToPlay(k).length }))
                     .sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
                 html = '<ul class="leaderboard friends-list">' + list.map(f => `
                     <li class="leaderboard-item tappable" role="button" tabindex="0" data-key="${escapeHtml(f.k)}" onclick="openHeadToHead(this.dataset.key)">
                         <div class="leaderboard-info">
                             <div class="leaderboard-name">${escapeHtml(f.name)}</div>
-                            <div class="leaderboard-meta">${f.h.days.length ? `${f.h.days.length} shared day${f.h.days.length === 1 ? '' : 's'} · W–L–T` : 'No shared days yet'}</div>
+                            <div class="leaderboard-meta">${f.h.days.length ? `${f.h.days.length} shared day${f.h.days.length === 1 ? '' : 's'} · W–L–T` : 'No shared days yet'}${f.todo ? ` · ${f.todo} to play` : ''}</div>
                         </div>
                         <span class="leaderboard-score" style="color: ${shareColor(f.h.w, f.h.l) || '#aaa'}">${f.h.days.length ? `${f.h.w}–${f.h.l}–${f.h.t}` : '–'}</span>
                     </li>`).join('') + '</ul>';
@@ -8285,7 +8369,7 @@ Population of Tokyo?, 13960000"></textarea>
             const name = escapeHtml(friendName(key));
             const remove = `<button class="you-detail-link friend-btn h2h-remove" data-key="${escapeHtml(key)}" onclick="toggleFriend(this.dataset.key)">Remove friend</button>`;
             let html = `<div class="qb-head"><button class="qb-back" onclick="closeHeadToHead()">‹ Back</button><span class="qb-title">You vs ${name}</span></div>`;
-            if (!h.days.length) return html + '<p class="detail-note">No days you\'ve both played yet.</p>' + remove;
+            if (!h.days.length) return html + '<p class="detail-note">No days you\'ve both played yet.</p>' + daysToPlayHtml(key) + remove;
             const num = (value, label, color, id) => `<div><div class="you-num" id="${id}"${color ? ` style="color: ${color}"` : ''}>${value}</div><div class="you-num-label">${label}</div></div>`;
             const streakColor = { W: scoreColor(1), L: scoreColor(0), T: '' }[h.streak.r];
             html += '<div class="you-numbers">'
@@ -8299,6 +8383,7 @@ Population of Tokyo?, 13960000"></textarea>
                 : `<div id="${id}">${label} –</div>`;
             html += '<div class="h2h-lines">' + line('Biggest win', h.bestWin, 'h2h-best') + line('Biggest loss', h.worstLoss, 'h2h-worst')
                 + (h.qSame ? `<div>Same points on ${h.qSame} question${h.qSame === 1 ? '' : 's'}</div>` : '') + '</div>';
+            html += daysToPlayHtml(key);
             html += '<h3 class="you-title">Shared days</h3><div class="h2h-days">' + h.days.map(d => `
                 <div class="h2h-day" role="button" tabindex="0" data-date="${d.date}" onclick="openCompare('${d.date}', 'friends')">
                     <span>${dailyLabel(d.date)}${d.me.late || d.them.late ? lateTag({ late: true }) : ''}</span>
@@ -8308,49 +8393,64 @@ Population of Tokyo?, 13960000"></textarea>
             return html;
         }
 
+        // Tim 2026-12-20: "On the friends section it should list the days your friend has taken the quiz that
+        // you haven't though, and you can just click it to quickly take that quiz". One line a day: date, their score.
+        function daysToPlayHtml(key) {
+            const todo = friendDaysToPlay(key);
+            if (!todo.length) return '';
+            return '<h3 class="you-title">Their days you haven\'t played</h3><div class="h2h-todos">' + todo.map(d => `
+                <div class="h2h-todo" role="button" tabindex="0" data-date="${d.date}" onclick="playDayFromRecords(this.dataset.date)">
+                    <span>${dailyLabel(d.date)}${lateTag(d.them)}</span>
+                    <span style="color: ${scoreColor(d.them.score / 5000)}">${Math.round(d.them.score).toLocaleString('en-US')}</span>
+                    <span class="archive-play">${d.started ? 'Continue' : 'Play'}</span>
+                </div>`).join('') + '</div>';
+        }
+
         // ----- Past quizzes: who played each day, and the next one nobody's done -----
-        // The friend picked for "Next one neither of us has done" (the first friend by default)
-        function archiveWith() {
-            let pick = '';
-            try { pick = localStorage.getItem(ARCHIVE_WITH_KEY) || ''; } catch (e) {}
-            return isFriend(pick) ? pick : (friends[0] || '');
-        }
-
-        function setArchiveWith(key) {
-            try { localStorage.setItem(ARCHIVE_WITH_KEY, key); } catch (e) {}
-            openDailyArchive();
-        }
-
+        // (The friend picker that was here is gone, Tim 2026-12-20: "it only switches the order of the
+        // list, nothing else". "Next" now looks at all your friends.)
         function youDidDay(date) {
             return !!myDayRow(date);
         }
 
-        // Past days, newest first: the first one neither you nor the picked friend has done
-        function nextMissedDay(withKey) {
+        // Past days, newest first: the first one that you and none of the given friends has done
+        function nextMissedDay(withKeys) {
             const today = dailyToday();
             for (let day = dailyDayIndex(today) - 1; day >= dailyDayIndex(DAILY_FIRST_DAY); day--) {
                 const date = new Date(day * 86400000).toISOString().slice(0, 10);
-                if (!youDidDay(date) && !(withKey && playerDayRow(date, withKey))) return date;
+                if (!youDidDay(date) && !withKeys.some(k => playerDayRow(date, k))) return date;
             }
             return null;
         }
 
+        // With friends: the newest day none of you has done; if there's none, the newest you haven't
+        function nextMissed() {
+            const together = friends.length ? nextMissedDay(friends) : null;
+            if (together) return { date: together, label: friends.length === 1 ? 'Next one neither of us has done' : 'Next one none of us has done' };
+            const alone = nextMissedDay([]);
+            return alone ? { date: alone, label: 'Next one you haven\'t done' } : null;
+        }
+
         function openNextMissed() {
-            const date = nextMissedDay(archiveWith());
-            if (date) openDaily(date, 'archive');
+            const next = nextMissed();
+            if (next) openDaily(next.date, 'archive');
         }
 
         function archiveToolsHtml() {
-            const withKey = archiveWith();
-            const next = nextMissedDay(withKey);
-            const label = !next ? 'All done' : withKey ? 'Next one neither of us has done' : 'Next one you haven\'t done';
-            const pick = friends.length > 1
-                ? `<select id="archive-with" aria-label="With" onchange="setArchiveWith(this.value)">${friends.map(k =>
-                    `<option value="${escapeHtml(k)}"${k === withKey ? ' selected' : ''}>${escapeHtml(friendName(k))}</option>`).join('')}</select>`
-                : '';
+            const next = nextMissed();
             const note = friends.length ? 'Filled letter = that friend played the day (faded = late)' :'Add friends by tapping a player on the leaderboard';
-            return pick + `<button class="btn btn-primary btn-small" id="archive-next" onclick="openNextMissed()"${next ? ` data-date="${next}"` : ' disabled'}>${label}</button>`
+            return `<button class="btn btn-primary btn-small" id="archive-next" onclick="openNextMissed()"${next ? ` data-date="${next.date}"` : ' disabled'}>${next ? next.label : 'All done'}</button>`
                 + `<div class="archive-note">${note}</div>`;
+        }
+
+        // Days a friend played (on the day or late) that you haven't finished, newest first
+        function friendDaysToPlay(key) {
+            const out = [];
+            boardDates(dailyToday()).forEach(date => {
+                const them = playerDayRow(date, key);
+                if (them && !youDidDay(date)) out.push({ date, them, started: dailyStarted(dailyLocal[date]) });
+            });
+            return out;
         }
 
         // Home: how many past dailies you haven't played, beside "Past quizzes"
@@ -8485,7 +8585,7 @@ Population of Tokyo?, 13960000"></textarea>
             if (tabName === 'types') loadTypes();
             if (tabName === 'questions') openQuestionsTab();
             if (tabName === 'questions' && opQuestionsView === 'schedule') openSchedule();
-            if (tabName === 'records') requestAnimationFrame(fitLeaderboard);
+            if (tabName === 'records') { renderFriends(); requestAnimationFrame(fitLeaderboard); }
 
             // Leaving a daily quiz (a practice test was asked about above)
             if (tabName !== 'test' && testState.isActive && testState.isDaily) {

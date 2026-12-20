@@ -221,14 +221,13 @@ async function run(browserType, opts, label, phone) {
     check(`${label}: both friends, not you (12-12)`, arch.d12 === 'P+S+|Play', arch.d12);
     check(`${label}: you only, late (12-11): your score, Samfix filled`, /^P-S\+\|2,500/.test(arch.d11 || ''), arch.d11);
     check(`${label}: nobody you follow (12-10)`, arch.d10 === 'P-S-|Play', arch.d10);
-    check(`${label}: button "Next one neither of us has done" → 12-10 with Pat`, arch.next === 'Next one neither of us has done' && arch.nextDate === '2026-12-10', `${arch.next} ${arch.nextDate}`);
-    check(`${label}: several friends: a friend picker`, arch.picker);
+    // 2026-12-20: the friend picker is gone (Tim: "it only switches the order of the list"); "next" looks at every friend
+    check(`${label}: button "Next one none of us has done" → 12-10 (nobody of you, Pat, Samfix)`, arch.next === 'Next one none of us has done' && arch.nextDate === '2026-12-10', `${arch.next} ${arch.nextDate}`);
+    check(`${label}: several friends: no friend picker any more`, !arch.picker);
     check(`${label}: Past quizzes has no sideways overflow`, !await overflow());
     await shot('missed');
-    await page.selectOption('#archive-with', 'n_samfix');
-    const nextSam = await page.evaluate(() => document.getElementById('archive-next').dataset.date);
-    check(`${label}: picking Samfix → next is 12-17`, nextSam === '2026-12-17', nextSam);
-    await page.selectOption('#archive-with', 'u_friendPat');
+    const one = await page.evaluate(() => { saveFriends(['n_samfix'], false); openDailyArchive(); const b = document.getElementById('archive-next'); const r = { t: b.textContent, d: b.dataset.date }; saveFriends(['u_friendPat', 'n_samfix'], false); openDailyArchive(); return r; });
+    check(`${label}: one friend (Samfix) → "Next one neither of us has done" → 12-17`, one.t === 'Next one neither of us has done' && one.d === '2026-12-17', `${one.t} ${one.d}`);
     await tap('#archive-next');
     await page.waitForFunction(() => document.getElementById('daily-intro').style.display === 'block', null, { timeout: 8000 }).catch(() => {});
     const intro = await page.evaluate(() => ({ shown: document.getElementById('daily-intro').style.display === 'block', date: dailyIntroDate, label: document.getElementById('daily-intro-number').textContent }));
