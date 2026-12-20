@@ -222,3 +222,10 @@ _One entry per session, newest at the bottom, capped at 60 KB. Older entries are
 - **Built:** 0ffb3df (index.html, database.rules.json, tools/late-check.mjs); `dailyLate` rule deployed; progress.md trimmed (older Goal blocks → `docs/archive/progress-2026-12-19.md`, verbatim, line-compared 0 diffs).
 - **Verified how:** late-check 62/62 local and live (WebKit 393×659 + Chrome 1440×900; 30/52 on 0d9fa5b); friends 97 (local + live), dist 18, dec17 47, home-ux 21; emulator old 13/17 → new 17/17 (forged + bad shapes refused), move-rules passes; live claude-test late play of 2026-12-03 → real dailyLate row, no board row, both test rows deleted after.
 - **Open:** Tim's calls on the "late" wording/pill and the faded+dashed mark; nothing else.
+
+## 2026-12-20 · Resume bug, friend picker removed, friend's days to play (builder, manager's brief)
+- **Asked:** "coming back to it and it saying I haven't started it yet and giving me the same first question … if you open up a quiz, even if you don't answer anything, that quiz should probably say "continue"" + remove the friend sorter ("it only switches the order of the list") + "list the days your friend has taken the quiz that you haven't … click it to quickly take that quiz".
+- **Cause (measured on 691a9a6):** Q1 shown with no answer counted as not started (Play + intro + same Q1); progress only on the device (other device → Play); a stale copy saving wiped a partial. Account sync and the 5 s reconnect did not wipe it.
+- **Built:** dc9a914 (index.html, database.rules.json, tools/resume-check.mjs, tools/friends-check.mjs picker checks replaced); `users/$uid/dailyPartial` rule deployed (owner-only).
+- **Verified how:** resume-check 57/57 local + live (23/49 on old); friends 97, late 62, dist 18, home-ux 21, records-ux 31, dec17 47; emulator old 11/14 → new 14/14, move-rules passes; live claude-test two-browser run 11/11, cleaned up (read back null).
+- **Open:** Tim's calls on wording ("0 of 5 answered", "Continue this quiz", "Their days you haven't played", "· N to play", "Next one none of us has done"); real iPhone not checked.
