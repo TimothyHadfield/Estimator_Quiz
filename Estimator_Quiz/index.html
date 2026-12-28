@@ -2254,6 +2254,12 @@
             color: white;
         }
 
+        /* Narrower than 393px: the three share the box's width instead of running out of it */
+        @media (max-width: 392px) {
+            #records-switch { width: auto; }
+            #records-switch button { flex: 1 1 auto; padding-left: 0; padding-right: 0; }
+        }
+
         .you-group-switch { margin: 0; }
         .you-group-switch button { font-size: 0.8em; padding: 4px 12px; }
 
@@ -5091,8 +5097,10 @@ Population of Tokyo?, 13960000"></textarea>
             entry.score = Math.round(testState.totalScore * 10) / 10;
             entry.max = entry.maxes.reduce((sum, m) => sum + m, 0);
             entry.done = true;
-            // Begun on its day, finished after midnight: still on the board, but not in the streak
-            if (!entry.late && date < dailyToday()) entry.after = true;
+            // Begun on its day, finished after midnight: still on the board, but not in the streak.
+            // Finished after the board has closed for that day: a late play
+            if (!entry.late && boardClosed(date)) entry.late = true;
+            else if (!entry.late && date < dailyToday()) entry.after = true;
             entry.id = currentUser ? 'u_' + currentUser.uid : database.ref('dailyScores/' + date).push().key;
             if (!entry.late) entry.unsent = true;
             else entry.lateUnsent = true;
@@ -5107,6 +5115,12 @@ Population of Tokyo?, 13960000"></textarea>
                 dbWrite(database.ref('users/' + currentUser.uid + '/daily/' + date).set(dailyAccountRecord(entry)));
                 removeDailyPartial(date);
             }
+        }
+
+        // The rules take a new board row up to 7 days after its day (dailyScores in database.rules.json)
+        const BOARD_OPEN_DAYS = 7;
+        function boardClosed(date) {
+            return dailyDayIndex(dailyToday()) - dailyDayIndex(date) > BOARD_OPEN_DAYS;
         }
 
         // Marked unsent on this device until the database has it, so a score finished without a
@@ -5139,6 +5153,12 @@ Population of Tokyo?, 13960000"></textarea>
                     return;
                 }
                 if (entry.id.startsWith('u_') && !(currentUser && entry.id === 'u_' + currentUser.uid)) return;
+                if (boardClosed(date)) {   // too late for the board: friends still see it, as a late play
+                    delete entry.unsent;
+                    entry.late = entry.lateUnsent = true;
+                    saveDailyLocal();
+                    return;   // resendLateScores sends it
+                }
                 sendDailyScore(date);
             });
             resendLateScores();
@@ -5275,7 +5295,7 @@ Population of Tokyo?, 13960000"></textarea>
             return `${DAILY_SHARE_LINK}, ${day}\n${dailyScoreText(entry)}\n${dailySquares(entry)}`;
         }
 
-        // How far off a guess was, the way it's scored: "2.5× low", "1.3× high", "exact".
+        // How far off a guess was, the way it's scored: "2.5× low", "1.3× high", "2% high", "exact".
         // Percentage questions are scored by difference, so they say "5 pts low".
         function missText(guess, answer, text) {
             if (typeof guess !== 'number' || typeof answer !== 'number') return '';
@@ -5286,6 +5306,11 @@ Population of Tokyo?, 13960000"></textarea>
             }
             if (guess <= 0 || answer <= 0) return '';
             const r = guess > answer ? guess / answer : answer / guess;
+            if (r < 1.05) {   // would round to "1×": say how many percent instead
+                const pct = Math.abs(guess - answer) / answer * 100;
+                const near = pct >= 0.95 ? Math.round(pct) : pct >= 0.05 ? Math.round(pct * 10) / 10 : '<0.1';
+                return `${near}% ${guess > answer ? 'high' : 'low'}`;
+            }
             const shown = r < 10 ? (Math.round(r * 10) / 10).toString() : Math.round(r).toLocaleString('en-US');
             return `${shown}× ${guess > answer ? 'high' : 'low'}`;
         }
@@ -6049,6 +6074,7 @@ Population of Tokyo?, 13960000"></textarea>
             resetFeedbackButtons();
             showFact(null);
             loadFacts();
+            questionShownAt = Date.now();
         }
 
         // ----- Fun fact under an answer -----
@@ -6091,10 +6117,12 @@ Population of Tokyo?, 13960000"></textarea>
             document.getElementById('test-answer').setAttribute('inputmode', 'none');
         }
 
+        // The pad comes up where "Next Question" was: a double tap there must not type a digit
+        let questionShownAt = 0;
         function numberPadPress(event) {
             const button = event.target.closest('button[data-key]');
             const input = document.getElementById('test-answer');
-            if (!button || input.disabled) return;
+            if (!button || input.disabled || Date.now() - questionShownAt < 400) return;
             const key = button.dataset.key;
             let value = input.value;
             if (key === 'back') {
@@ -8461,6 +8489,7 @@ Population of Tokyo?, 13960000"></textarea>
             }
             if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; }
             requestAnimationFrame(fitLeaderboard);
+            navSoon();
         }
 
         function headToHeadHtml(key) {
@@ -8817,6 +8846,164 @@ Population of Tokyo?, 13960000"></textarea>
             }
             event.stopPropagation();
         }, true);
+
+        // ===== BACK BUTTON / IPHONE BACK SWIPE =====
+        // Each screen gets a browser history entry, so Back goes to the screen before instead of leaving
+        // the site; from home it leaves. Nothing else calls this: it watches what is on screen (navNow) and
+        // makes the history match. history.state.nav is the path from home to that screen:
+        //   {t: home | archive | intro | quiz | results | records | info | …, p: the quiz's day or 'practice',
+        //    f: dailyFrom, r: the Records part when it isn't the plain board} and {o: id} for an open panel
+        // Home, and going back with the app's own buttons, drop the entries after it. The start screen, the
+        // questions and the results of one quiz share one entry. The address never changes.
+        let navReady = false;
+        let navQueued = false;
+        let navWaiting = 0;   // a history.go() of ours is on its way
+
+        const navSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        const navBeside = () => window.matchMedia('(min-width: 900px)').matches && !document.body.classList.contains('operator-mode');
+        const navTab = () => document.querySelector('.tab-content.active').id.replace('-tab', '');
+
+        function navTest() {
+            const shown = id => document.getElementById(id).style.display === 'block';
+            const quiz = (t, date) => date ? { t, p: date, f: dailyFrom } : { t, p: 'practice' };
+            if (document.getElementById('test-mode-selection').style.display === 'none') {
+                if (shown('test-question-container')) return quiz('quiz', testState.isDaily && testState.dailyDate);
+                if (shown('final-results')) return quiz('results', dailyShown);
+                if (shown('daily-intro')) return quiz('intro', dailyIntroDate);
+                if (shown('test-intro')) return quiz('intro', null);
+                if (shown('daily-archive')) return { t: 'archive' };
+            }
+            return { t: 'home' };
+        }
+
+        function navNow() {
+            const beside = navBeside(), tab = navTab();   // laptop: quiz and Records are both on screen
+            const now = beside || tab === 'test' ? navTest() : { t: tab };
+            if (beside || tab === 'records') {
+                const r = { v: recordsView };
+                if (recordsView === 'friends' && h2hOpen) r.h = h2hOpen;
+                if (compareOpen) r.c = compareOpen;
+                if (qbOpen) r.q = qbOpen;
+                if (!navSame(r, { v: 'board' })) now.r = r;
+            }
+            return now;
+        }
+
+        function navPanel() {
+            const open = document.querySelector('.login-modal.show, .report-modal.show');
+            return open ? open.id : document.body.classList.contains('info-open') ? 'info' : '';
+        }
+
+        // The path the history should hold, given the one it has
+        function navTarget(path) {
+            const now = navNow(), panel = navPanel();
+            const base = path.filter(item => !item.o);
+            const last = () => base[base.length - 1];
+            if (now.t === 'home') {
+                while (base.length > 1 && (last().t !== 'home' || !now.r)) base.pop();
+            } else {
+                const leftTest = () => last().t === 'quiz' && last().p === 'practice' && (!testState.isActive || testState.isDaily);
+                while (base.length > 1 && last().p && (last().p === now.p && last().t !== now.t || leftTest())) base.pop();
+            }
+            if (!navSame(last(), now)) {
+                if (base.length > 1 && navSame(base[base.length - 2], now)) base.pop();
+                else base.push(now);
+            }
+            if (panel) base.push({ o: panel });
+            return base;
+        }
+
+        function navPath() {
+            const nav = history.state && history.state.nav;
+            return Array.isArray(nav) && nav.length ? nav : null;
+        }
+
+        function navSync() {
+            if (navWaiting) return;
+            let path = navPath();
+            if (!path) {
+                path = [{ t: 'home' }];
+                history.replaceState({ nav: path }, '');
+            }
+            const want = navTarget(path);
+            let same = 0;
+            while (same < path.length && same < want.length && navSame(path[same], want[same])) same++;
+            // Entries to drop: go back first, then (popstate) finish the job from there
+            const back = Math.max(path.length - want.length, path.length - 1 - same);
+            if (back > 0) {
+                navWaiting = setTimeout(() => { navWaiting = 0; }, 1000);
+                history.go(-back);
+                return;
+            }
+            if (same < path.length) history.replaceState({ nav: want.slice(0, path.length) }, '');
+            for (let n = path.length + 1; n <= want.length; n++) history.pushState({ nav: want.slice(0, n) }, '');
+        }
+
+        // After the screen has settled (one tap often hides and shows several)
+        function navSoon() {
+            if (!navReady || navQueued) return;
+            navQueued = true;
+            setTimeout(() => { navQueued = false; navSync(); }, 0);
+        }
+
+        // Back or Forward was used: show that entry's screen
+        window.addEventListener('popstate', () => {
+            if (navWaiting) {
+                clearTimeout(navWaiting);
+                navWaiting = 0;
+            } else {
+                const path = navPath();
+                if (path) navShow(path[path.length - 1]);
+            }
+            navSoon();
+        });
+
+        function navShow(want) {
+            if (want.o) return;   // Forward to a closed panel: it stays closed
+            if (navPanel()) navClosePanel();
+            if (navSame(want, navNow())) return;
+            if (testState.isActive && !testState.isDaily && !(want.t === 'quiz' && want.p === 'practice')) {
+                leaveQuiz();   // asks first; the quiz stays until the player says Leave
+                return;
+            }
+            const beside = navBeside();
+            if (want.t === 'records' || want.t === 'info' || isOperator && document.getElementById(want.t + '-tab')) {
+                if (navTab() !== want.t) switchTab(want.t);
+            } else {
+                const now = navTest();
+                if (now.t !== want.t || now.p !== want.p) navShowTest(want);
+                if (navTab() !== 'test') switchTab('test');
+            }
+            if (beside || want.t === 'records') navShowRecords(want.r || { v: 'board' });
+        }
+
+        // A daily opens where it stands: its start, the next question or the results
+        function navShowTest(want) {
+            resetTest();
+            if (want.t === 'archive') openDailyArchive();
+            else if (want.p === 'practice') {
+                if (want.t === 'intro') selectTestMode('estimation', document.querySelector('.test-mode-option'), true);
+            } else if (want.p) openDaily(want.p, want.f);
+        }
+
+        function navShowRecords(r) {
+            if (qbOpen && !navSame(qbOpen, r.q)) closeQuestionBreakdown();
+            if (compareOpen && !navSame(compareOpen, r.c)) closeCompare();
+            if (recordsView !== r.v) showRecordsView(r.v);
+            if (r.v === 'friends' && h2hOpen !== (r.h || null)) { h2hOpen = r.h || null; renderFriends(); }
+            if (r.c && !compareOpen) openCompare(r.c.date, r.c.from);
+            if (r.q && !qbOpen) openQuestionBreakdown(r.q.date, r.q.i);
+        }
+
+        function navClosePanel() {
+            // The question is dropped, not answered "no": for "Continue your test?" that means New test
+            askResolve = null;
+            document.querySelectorAll('.login-modal.show, .report-modal.show').forEach(panel => panel.classList.remove('show'));
+            closeInfo();
+        }
+
+        new MutationObserver(navSoon).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['style', 'class'] });
+        window.addEventListener('load', () => setTimeout(() => { navReady = true; navSync(); }, 0));
 
         // ===== HOME NOTE =====
         // At most one note under the practice test, the first that applies in this order; nothing
