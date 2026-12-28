@@ -2,21 +2,6 @@
 
 _One entry per session, newest at the bottom, capped at 60 KB. Older entries are in `docs/archive/chat-archive.md`. The current state is in `progress.md`._
 
-## 2026-10-09 · Find the build files, set up the folder and handoff files
-- **Asked:** "I don't think I can find the actual build files in this folder, but If they're somewhere else, fiind them and move them to this folder. Once we're ready to start building and have everything finalized and ready let me know. Also make sure to create md files to track our progress and everything and so that reseting the chat is easy."
-- **Found:** the folder had only a Dec 2025 `index.html` and `question-banks/`. The current build (3 commits from 2026-09-27: empty-quiz fix, README + screenshots, Google operator login + database rules) existed only on GitHub. No other clone on the laptop (searched home and OneDrive for `database.rules.json` / `.firebaserc`).
-- **Decided (Claude):** GitHub is the source of truth; make this folder its own repo; keep the nested app path; commit the question banks.
-- **Built:** `git init` here with the existing remote, checked out `origin/main` (`93358b8`). Removed the old root `index.html` after confirming it was identical to old commit `93e6a5d`. Added `progress.md`, `chat.md`, committed `question-banks/`.
-- **Verified how:** curl of the live page diffed identical to `Estimator_Quiz/index.html` at HEAD. phone-view WebKit iPhone 15 (393px) and `--desktop` (1440px) on the live URL: page renders, no console errors, no failed requests, no horizontal overflow; Estimation button click worked. Firebase CLI 15.24.0 logged in.
-- **Open:** Tim to say what to build. See NOT verified in `progress.md` (database vs CSVs, deployed rules, full play-through).
-
-## 2026-10-09 · Question cull (same chat)
-- **Asked:** "There are too many questions that are either too similar or there's a word or reference in the question that the average person would have no idea what it's referring to. Could you review these questions and make decisions on which ones you think we should keep or remove? Also there might be other questions you think we should remove for other reasons. If so, go ahead and remove them."
-- **Decided (Claude, under that go):** read all 2,500 live questions and removed 1,148: 294 too similar, 563 obscure/jargon, 196 vague or unknowable, 54 wrong or garbled, 41 trick/giveaway/not an estimate. Rules are D5 in `progress.md`.
-- **Built:** deleted those keys from `/questions` with `firebase database:update` (PowerShell). Backup first: `backups/db-full-2026-10-09-before-question-cull.json` (local, gitignored). `docs/removed-questions-2026-10-09.csv` lists each removed question with reason. README counts corrected. No app code changed.
-- **Verified how:** re-downloaded the database: 1,352 questions left, 0 of the removed keys present, 0 kept keys missing or altered, records/compareRecords/categories/trueAverage byte-equal to before. Live app via phone-view WebKit 393px and `--desktop` 1440px: loads 1,352, category counts show 295/192/327/184/354, a 20-question test starts and shows a question, no console errors. No answers submitted.
-- **Open:** year questions score ~1000 for any sensible guess (63 left), needs Tim's decision on a scoring fix. History and Fine Arts are now the thinnest categories (192, 184).
-
 ## 2026-10-09 · Tim's question style; second removal pass (same chat)
 - **Asked:** Tim listed five questions he likes (snake bite deaths in India, population of South America, new Minecraft players per day, chickens eaten per year in the US, elephants in Botswana), then: "some of them are specifically designed to trick you so you're surprised by the answer. In general, I think the question should be pretty arbitrary and not designed to surprise or trick the user." No action named.
 - **Decided (Claude, under the earlier removal go):** removed 15 more questions written as surprise facts (D7 in `progress.md`). Did not add or reword questions: not authorized.
@@ -235,4 +220,12 @@ _One entry per session, newest at the bottom, capped at 60 KB. Older entries are
 - **Built:** a67c5c3 (index.html, empty facts.json, tools/streak-check.mjs). No rule, question or scoring change.
 - **Decided (Claude):** finished after midnight = not a streak day (late in the account copy only, board unchanged); a fact not loaded at the reveal is skipped.
 - **Verified how:** streak-check 110/110 local + live (4/18 on old); seven other checks pass; screenshots looked at, both widths.
-- **Open:** merge the real facts.json; Tim's calls on wording and placement; real iPhone and real account not checked.
+- **Open:** Tim's calls on wording and placement; real iPhone and real account not checked. (The real facts.json went live later that day, a7d7b40.)
+
+## 2026-12-28 · Six review fixes (same builder, manager's brief from an independent review)
+- **Asked:** double tap on Next types a digit; anyone could write question stats (daily scoring) and made-up board rows; Back / back swipe leaves the site; "1× high"; the Records switch overflows on small phones. All six confirmed on the old build or old rules before fixing.
+- **Built:** 5a4380a (index.html, database.rules.json, tools/review-check.mjs, tools/score-rules-check.mjs); rules deployed the same night. No live data touched.
+- **Decided (Claude):** board takes rows up to 7 days after the day, later ones become late plays; Back asks before dropping a practice test; "2% high" wording.
+- **Verified how:** review-check 128/128 local + live, streak-check 110/110 live (old page: 39 of 65 of review-check fail); score-rules-check 59/59 (old rules: 17 of 58 fail), move-rules passes; all older checks rerun; every one of the 175 real facts shown at 393×659 and 1440×900 with Next on screen.
+- **Mistakes caught:** started a browser run with under 1 GB of memory free against the brief; stopped it, and ran everything after that through a script that waits for 3 GB.
+- **Open:** real back swipe on an iPhone; facts run out 2027-01-31.
