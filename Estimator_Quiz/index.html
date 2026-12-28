@@ -2258,6 +2258,20 @@
         @media (max-width: 392px) {
             #records-switch { width: auto; }
             #records-switch button { flex: 1 1 auto; padding-left: 0; padding-right: 0; }
+            /* Same for Day | All-time | Practice + Friends, and for ‹ date › (sized to fit in Verdana too, the wide last font in the list) */
+            .records-filter { margin-left: -10px; margin-right: -10px; }
+            .lb-top { gap: 6px; }
+            .records-filter .lb-top .lb-mode { flex: 0 1 280px; }
+            .records-filter .lb-mode button { flex: 1 1 auto; padding-left: 0; padding-right: 0; white-space: nowrap; }
+            .lb-friends { flex: none; padding-left: 9px; padding-right: 9px; }
+            .lb-day { gap: 4px; }
+            .lb-day select { padding-left: 10px; padding-right: 24px; background-position: right 8px center; }
+            .lb-step { width: 32px; height: 32px; }
+        }
+        @media (max-width: 345px) {
+            .records-filter .lb-mode button, .lb-friends { font-size: 0.8em; }
+            .lb-day select { font-size: 0.78em; padding-left: 9px; padding-right: 21px; background-position: right 6px center; }
+            .lb-step { width: 30px; height: 30px; }
         }
 
         .you-group-switch { margin: 0; }

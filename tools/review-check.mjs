@@ -190,7 +190,41 @@ async function run(browserType, opts, label, phone) {
             });
             if (width < 393) check(`${label}: ${width}px: the switch fits its box, one line, room around each word`, m.over <= 0 && !m.cut && m.h < 45 && m.gap >= 5, JSON.stringify(m));
             else check(`${label}: ${width}px: unchanged`, m.pad === '22px' && Math.abs(m.w - 313) < 2 && m.h < 45, JSON.stringify(m));
-            if ([320, 375, 393].includes(width)) await shot(`switch-${width}`);
+            // Day | All-time | Practice + Friends, and ‹ date ›: in this laptop's font and in Verdana (what an
+            // iPhone falls back to, about 20% wider)
+            for (const font of ['', 'Verdana']) {
+                const r = await page.evaluate(font => {
+                    let st = document.getElementById('__font');
+                    if (!st) { st = document.createElement('style'); st.id = '__font'; document.head.appendChild(st); }
+                    st.textContent = font ? `body, button, select { font-family: ${font} !important; }` : '';
+                    const card = document.getElementById('estimation-records-section').getBoundingClientRect();
+                    const text = e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); };
+                    const rect = id => document.getElementById(id).getBoundingClientRect();
+                    const words = [...document.querySelectorAll('#lb-mode button')].concat(document.getElementById('lb-friends'));
+                    const side = Math.min(...words.map(b => { const t = text(b), q = b.getBoundingClientRect(); return Math.min(t.left - q.left, q.right - t.right); }));
+                    const mode = rect('lb-mode'), fr = rect('lb-friends'), prev = rect('lb-prev'), next = rect('lb-next');
+                    const sel = document.getElementById('leaderboard-view'), css = getComputedStyle(sel), cv = document.createElement('canvas').getContext('2d');
+                    cv.font = css.font;
+                    // the widest day there can be, not just the one showing
+                    const days = DAILY_MONTHS.map(m => `Today · ${m} 28, 2026`), need = Math.max(...days.map(d => cv.measureText(d).width));
+                    const extra = days.map(d => sel.appendChild(new Option(d, d)));
+                    const room = sel.getBoundingClientRect().width - 2 - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+                    extra.forEach(o => o.remove());
+                    const n = v => Math.round(v * 10) / 10;
+                    return { side: n(side), modeH: n(mode.height), frH: n(fr.height), inside: Math.min(mode.left, prev.left) - card.left >= 12 && card.right - Math.max(fr.right, next.right) >= 12,
+                        inMode: n(Math.min(text(words[0]).left - mode.left, mode.right - text(words[2]).right)), dateRoom: n(room), dateNeeds: n(need), step: n(prev.width),
+                        look: [css.font.split(' ')[0], css.padding, getComputedStyle(words[0]).padding, getComputedStyle(words[0]).fontSize, getComputedStyle(words[3]).padding].join(' / '),
+                        wide: document.documentElement.scrollWidth > innerWidth };
+                }, font);
+                const f = font || 'Segoe UI';
+                if (width < 393) {
+                    check(`${label}: ${width}px ${f}: Day | All-time | Practice and Friends on one line, nothing cut`, r.modeH < 36 && r.frH < 36 && r.side >= 3.5 && r.inMode >= 3.5 && r.inside && !r.wide, JSON.stringify(r));
+                    check(`${label}: ${width}px ${f}: the whole date shows`, r.dateRoom >= r.dateNeeds - 1, `${r.dateRoom} for ${r.dateNeeds}`);
+                } else if (!font) check(`${label}: ${width}px: both rows unchanged`, r.look === '16px / 8px 32px 8px 14px / 5px 14px / 14.4px / 5px 12px' && r.step === 36 && r.modeH < 36, JSON.stringify(r));
+                else console.log(`      ${width}px ${f}, for the record: ${JSON.stringify(r)}`);
+                if ([320, 360, 375, 393].includes(width)) await shot(`switch-${width}${font && '-verdana'}`);
+            }
+            await page.evaluate(() => { document.getElementById('__font').textContent = ''; });
         }
         await page.setViewportSize({ width: 393, height: 659 });
         await page.evaluate(() => switchTab('test'));
