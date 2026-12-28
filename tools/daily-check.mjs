@@ -76,7 +76,8 @@ try {
     await page.locator('.test-length-option', { hasText: '5' }).first().click();
     await page.locator('#test-intro .btn-primary').click();
     await page.waitForSelector('#test-question-container', { state: 'visible' });
-    await answer(1000);
+    // The real answer: a fixed guess on a random question can bring up "Was that a misclick?"
+    await answer(await page.evaluate(() => testState.shuffledQuestions[0].answer));
     await page.waitForTimeout(1500);
     const s1 = await page.evaluate(() => ({
         writes: window.__writes.list.filter(w => /^update \/questions\//.test(w)).length,

@@ -119,7 +119,8 @@ try {
 
     await part('unsent', async () => {
         const entry = { name: 'Off', pts: [1, 2, 3, 4, 5], guesses: [1, 1, 1, 1, 1], maxes: [1000, 1000, 1000, 1000, 1000], score: 15, max: 5000, done: true, id: 'decCheckId', unsent: true };
-        const p = await fresh({ estimatorQuizDaily: JSON.stringify({ [DAY]: entry }) });
+        // Within the board's 7 days (later ones become late plays: tools/review-check.mjs)
+        const p = await fresh({ estimatorQuizTestDate: NEXT, estimatorQuizDaily: JSON.stringify({ [DAY]: entry }) });
         await p.waitForTimeout(500);
         check('a score that never reached the board is sent on the next visit, once', await p.evaluate(d => window.__writes.list.filter(w => w === `set /dailyScores/${d}/decCheckId`).length === 1 && !JSON.parse(localStorage.estimatorQuizDaily)[d].unsent, DAY));
         await p.done();

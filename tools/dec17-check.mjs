@@ -227,6 +227,7 @@ try {
     const far = farGuess(q);
     const tapNumber = async digits => {
         await page.evaluate(() => { document.getElementById('test-answer').value = ''; });
+        await page.waitForTimeout(450);   // the pad ignores presses right after a question appears
         for (const d of digits) await page.locator(`#number-pad>button[data-key='${d}']`).click();
     };
     const touch = await page.evaluate(() => document.body.classList.contains('touch-keys'));
