@@ -1735,6 +1735,22 @@
             color: #f44336;
         }
 
+        .fun-fact {
+            max-width: 520px;
+            margin: 0 auto 10px;
+            color: #ccc;
+            font-size: 0.9em;
+            line-height: 1.35;
+            overflow-wrap: anywhere;
+        }
+
+        .fun-fact a {
+            color: #9aa4b5;
+            font-size: 0.85em;
+            text-underline-offset: 3px;
+            white-space: nowrap;
+        }
+
         /* The three buttons under an answer stay on one line on a phone */
         @media (max-width: 480px) {
             .result-display {
@@ -2727,6 +2743,12 @@
             margin-top: 5px;
         }
 
+        /* Streak · friends who played today: one line across the card, no space when there's neither */
+        .daily-card { flex-wrap: wrap; row-gap: 6px; }
+        .daily-card > div:first-child { flex: 1 1 0; min-width: 0; }
+        .daily-card-extra { flex: 0 0 100%; color: #aaa; font-size: 0.9em; }
+        .daily-card-extra b { color: #fff; font-weight: 600; }
+
         .daily-squares {
             font-size: 1.8em;
             letter-spacing: 4px;
@@ -3509,6 +3531,7 @@ Population of Tokyo?, 13960000"></textarea>
                         <div class="daily-card-sub" id="daily-card-sub">5 questions · same for everyone</div>
                     </div>
                     <button class="btn btn-primary" id="daily-card-btn">Play</button>
+                    <div class="daily-card-extra" id="daily-card-extra" hidden></div>
                 </div>
                 <button class="past-quizzes-btn home-past-btn" id="home-past-btn" onclick="openDailyArchive()">Past quizzes</button>
                 <div class="test-mode-options">
@@ -3619,6 +3642,8 @@ Population of Tokyo?, 13960000"></textarea>
                 <div class="result-display" id="result-display" aria-live="polite">
                     <div class="correct-answer">Correct Answer: <span id="correct-answer-value">0</span></div>
                     <div class="points-earned" id="points-earned">+0 points</div>
+                    <!-- Filled only once the answer is in (showFact), emptied for the next question -->
+                    <div class="fun-fact" id="fun-fact" hidden></div>
                     <!-- Feedback for later analysis only: nothing here changes a question or a score -->
                     <div class="feedback-row" id="feedback-points">
                         <button class="fb-btn" data-k="many" onclick="sendFeedback(this)">Too many points</button>
@@ -4580,6 +4605,41 @@ Population of Tokyo?, 13960000"></textarea>
             return streak;
         }
 
+        // The days that count for the streak: finished on their own day. Not late plays, and not a day
+        // begun before midnight and finished after it (entry.after; the account copy says late).
+        // Signed in, the account's copy decides, so every device gets the same number.
+        function onTimeDays() {
+            const me = currentUser ? 'u_' + currentUser.uid : null;
+            const remote = (currentUser && accountData && accountData.daily) || {};
+            return Object.keys(dailyLocal).filter(date => {
+                const own = dailyLocal[date];
+                if (remote[date]) return !remote[date].late;
+                if (!own || !own.done || own.late || own.after) return false;
+                return !me || !dailyOwner(own) || dailyOwner(own) === me;
+            });
+        }
+
+        // How many friends are on today's board (never their scores: you may not have played yet)
+        function friendsPlayedToday() {
+            const today = dailyToday();
+            const mine = (dailyLocal[today] || {}).id;
+            const played = new Set(Object.entries(dailyScoresAll[today] || {})
+                .filter(([id, row]) => row && id !== mine).map(([id, row]) => playerKey(id, row)));
+            return friends.filter(key => played.has(key)).length;
+        }
+
+        // Home's Daily card, second line: "4-day streak · 3 friends played today". Waits for the
+        // sign-in, so another account's streak or friends never flash up.
+        function renderDailyExtra() {
+            const el = document.getElementById('daily-card-extra');
+            const streak = accountReady ? dailyStreak(onTimeDays()) : 0;
+            const n = accountReady ? friendsPlayedToday() : 0;
+            const html = [streak >= 2 ? `<b>${streak}-day streak</b>` : '', n ? `${n} friend${n !== 1 ? 's' : ''} played today` : '']
+                .filter(Boolean).join(' · ');
+            if (el.innerHTML !== html) el.innerHTML = html;
+            el.hidden = !html;
+        }
+
         // Two people on one device: dailies that belong to another account are set aside while this
         // one is signed in (and come back when that one is), never copied into this account.
         const DAILY_OTHERS_KEY = 'estimatorQuizDailyOthers';
@@ -4687,7 +4747,7 @@ Population of Tokyo?, 13960000"></textarea>
 
         function dailyAccountRecord(entry) {
             const record = { score: entry.score, max: entry.max, pts: entry.pts, guesses: entry.guesses, maxes: entry.maxes };
-            if (entry.late) record.late = true;
+            if (entry.late || entry.after) record.late = true;
             return record;
         }
 
@@ -4716,6 +4776,7 @@ Population of Tokyo?, 13960000"></textarea>
             document.getElementById('practice-desc').textContent = practice
                 ? `Continue · ${practice.answers.length} of ${practice.keys.length} answered`
                 : 'Enter your best guess for numerical questions';
+            renderDailyExtra();
             renderHomePastCount();
             renderHomeNote();
         }
@@ -5030,6 +5091,8 @@ Population of Tokyo?, 13960000"></textarea>
             entry.score = Math.round(testState.totalScore * 10) / 10;
             entry.max = entry.maxes.reduce((sum, m) => sum + m, 0);
             entry.done = true;
+            // Begun on its day, finished after midnight: still on the board, but not in the streak
+            if (!entry.late && date < dailyToday()) entry.after = true;
             entry.id = currentUser ? 'u_' + currentUser.uid : database.ref('dailyScores/' + date).push().key;
             if (!entry.late) entry.unsent = true;
             else entry.lateUnsent = true;
@@ -5984,6 +6047,40 @@ Population of Tokyo?, 13960000"></textarea>
             document.getElementById('test-answer').disabled = false;
             document.getElementById('number-pad').classList.remove('answered');
             resetFeedbackButtons();
+            showFact(null);
+            loadFacts();
+        }
+
+        // ----- Fun fact under an answer -----
+        // facts.json: {"<question key>": {f: fact (≤140 characters), s: source url}}. Fetched when a
+        // quiz starts; without it, or without a fact for the question, nothing shows. A file still
+        // downloading when an answer is revealed is skipped for that answer, so nothing jumps.
+        let facts = null;
+        let factsLoading = false;
+        function loadFacts() {
+            if (facts || factsLoading) return;
+            factsLoading = true;
+            fetch('facts.json')
+                .then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+                .then(data => { facts = data && typeof data === 'object' ? data : {}; })
+                .catch(err => console.warn('Fun facts not loaded:', err))   // tried again at the next question
+                .finally(() => { factsLoading = false; });
+        }
+
+        // Call with a key only once that question's answer is in; null clears it
+        function showFact(key) {
+            const el = document.getElementById('fun-fact');
+            const fact = key !== null && facts && Object.prototype.hasOwnProperty.call(facts, key) ? facts[key] : null;
+            const text = fact && typeof fact.f === 'string' ? fact.f.trim() : '';
+            el.textContent = text;
+            el.hidden = !text;
+            if (!text || typeof fact.s !== 'string' || !/^https?:\/\//i.test(fact.s)) return;
+            const link = document.createElement('a');
+            link.href = fact.s;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = 'Source';
+            el.append(' ', link);
         }
 
         // Touch screens use our own number keys under the answer box instead of the phone's
@@ -6165,6 +6262,7 @@ Population of Tokyo?, 13960000"></textarea>
                 pointsEl.classList.add('bad');
             }
 
+            showFact(String(question._key));
             document.getElementById('result-display').classList.add('show');
             document.getElementById('running-total').textContent = Math.round(testState.totalScore).toLocaleString('en-US');
 
@@ -7359,7 +7457,7 @@ Population of Tokyo?, 13960000"></textarea>
             const scores = done.map(d => daily[d].score);
             const avg = dailyAverageAdjusted(done.map(d => ({ date: d, score: daily[d].score, pts: daily[d].pts || null })));
             const best = scores.length ? Math.max(...scores) : null;
-            const streak = dailyStreak(done.filter(d => !daily[d].late));
+            const streak = dailyStreak(recordsAsKey() ? done : onTimeDays());
             const num = (value, label, color, onclick) => `<div${onclick ? ` class="you-num-tap" onclick="${onclick}"` : ''}><div class="you-num"${color ? ` style="color: ${color}"` : ''}>${value}</div><div class="you-num-label">${label}</div></div>`;
             // Best opens that day's answers
             const bestDate = best === null ? null : done.find(d => daily[d].score === best);
@@ -7905,6 +8003,7 @@ Population of Tokyo?, 13960000"></textarea>
         function renderRecords() {
             fillResultOthers();
             fillResultCompare();
+            renderDailyExtra();
             renderHomePastCount();
             renderRecordsAsPicker();
             renderYou();
