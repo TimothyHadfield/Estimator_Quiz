@@ -2254,8 +2254,8 @@
             color: white;
         }
 
-        /* Narrower than 393px: the three share the box's width instead of running out of it */
-        @media (max-width: 392px) {
+        /* Phones: the three share the box's width instead of running out of it */
+        @media (max-width: 480px) {
             #records-switch { width: auto; }
             #records-switch button { flex: 1 1 auto; padding-left: 0; padding-right: 0; }
             /* Same for Day | All-time | Practice + Friends, and for ‹ date › (sized to fit in Verdana too, the wide last font in the list) */
@@ -3217,6 +3217,37 @@
             #daily-final-buttons .btn { padding: 8px 18px; }
             #daily-final-after { margin-top: 12px; }
             .daily-board-title { margin: 18px 0 10px; }
+        }
+
+        /* Phones show Verdana (iOS has no Segoe UI, and Tahoma and Geneva only as downloads), about 20% wider
+           than Segoe UI: these sizes keep each label on its line in it. tools/review-check.mjs measures both. */
+        @media (max-width: 480px) {
+            .daily-card { column-gap: 8px; }
+            .daily-card-title { font-size: min(1.4em, 4.9vw); }
+            .daily-card .btn { padding-left: 14px; padding-right: 14px; font-size: 0.9em; }
+            .daily-card-extra { font-size: min(0.9em, 3vw); }
+            .result-display .correct-answer { font-size: min(1em, 3.9vw); }
+            .final-results h2 { font-size: 1.2em; }
+            .login-modal-buttons .btn, .report-modal-buttons .btn, #final-buttons .btn { padding-left: 14px; padding-right: 14px; }
+            .signin-warning { font-size: min(12px, 2.75vw); }
+            .qb-back { flex: none; white-space: nowrap; }
+            .lb-links .past-quizzes-btn { font-size: 0.85em; padding: 6px 8px; }
+            .leaderboard-item { padding-left: 12px; padding-right: 12px; }
+            .rank { font-size: 1.2em; width: 42px; }
+            .leaderboard-info { margin-left: 8px; }
+            .leaderboard-name { font-size: min(1em, 4vw); }
+            .leaderboard-score { font-size: 1.2em; }
+            .you-num { font-size: 1.25em; }
+            #you-daily-chart .st-ylabel { font-size: 9.5px; }
+            #friends-scroll .you-numbers { grid-template-columns: repeat(4, auto); }
+            #friends-scroll .you-num { font-size: 1.05em; white-space: nowrap; }
+            .h2h-day { gap: 6px; padding-left: 2px; padding-right: 2px; white-space: nowrap; }
+            .cmp-table td { padding-left: 2px; padding-right: 2px; }
+            .cmp-g { font-size: 0.86em; }
+            .result-display .correct-answer span { display: inline-block; }
+            .fun-fact { font-size: 0.85em; }
+            .fb-btn { font-size: 0.75em; padding: 3px 9px; }
+            .fb-chip { font-size: 0.7em; padding: 3px 7px; }
         }
     </style>
 </head>
@@ -6088,7 +6119,17 @@ Population of Tokyo?, 13960000"></textarea>
             resetFeedbackButtons();
             showFact(null);
             loadFacts();
+            fitQuestionText();
             questionShownAt = Date.now();
+        }
+
+        // Phones: the longest questions get slightly smaller letters rather than Submit below the screen
+        function fitQuestionText() {
+            const el = document.getElementById('current-question-text');
+            el.style.fontSize = '';
+            if (window.innerWidth > 480) return;
+            let size = parseFloat(getComputedStyle(el).fontSize);
+            while (size > 15 && document.documentElement.scrollHeight > window.innerHeight) el.style.fontSize = --size + 'px';
         }
 
         // ----- Fun fact under an answer -----

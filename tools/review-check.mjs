@@ -2,11 +2,13 @@
 // (Chrome 1440×900), all writes stubbed:
 //   1. a double tap on "Next Question" types nothing into the next answer; the pad works right after
 //   2. a near-perfect guess says "2% high", never "1× high"
-//   3. Leaderboard | Friends | You stays inside its box from 320 px up, and is unchanged at 393
+//   3. the Records rows (Leaderboard | Friends | You, the filter, the date) fit on one line, 320 to 430 px
 //   4. the browser's Back (iPhone back swipe) goes to the previous screen in the app, daily progress kept; from
 //      home it leaves the site; the app's own buttons leave no stale entries; a random walk keeps history right
 //   5. a score sent late: on the board up to 7 days after its day (as the rules allow), after that a late play
-// The rules themselves: tools/score-rules-check.mjs.
+//   6. every phone screen at 393 and 375, in Segoe UI and in Verdana (what iPhones show): nothing wrapped or cut
+//      that shouldn't be, no sideways scroll, home and Records not scrolling, all questions with Submit on screen
+// The rules themselves:tools/score-rules-check.mjs.
 //
 //   node tools/review-check.mjs [--port 8831] [--app <index.html>] [--shots <dir>] [--url <live app url>]
 import { spawn } from 'node:child_process';
@@ -188,10 +190,9 @@ async function run(browserType, opts, label, phone) {
                     cut: buttons.some(b => b.scrollWidth > b.clientWidth + 1), pad: getComputedStyle(buttons[0]).paddingLeft, font: getComputedStyle(buttons[0]).fontSize,
                     gap: Math.min(...buttons.map(b => { const r = document.createRange(); r.selectNodeContents(b); return (b.getBoundingClientRect().width - r.getBoundingClientRect().width) / 2; })) };
             });
-            if (width < 393) check(`${label}: ${width}px: the switch fits its box, one line, room around each word`, m.over <= 0 && !m.cut && m.h < 45 && m.gap >= 5, JSON.stringify(m));
-            else check(`${label}: ${width}px: unchanged`, m.pad === '22px' && Math.abs(m.w - 313) < 2 && m.h < 45, JSON.stringify(m));
-            // Day | All-time | Practice + Friends, and ‹ date ›: in this laptop's font and in Verdana (what an
-            // iPhone falls back to, about 20% wider)
+            check(`${label}: ${width}px: the switch fits its box, one line, room around each word`, m.over <= 0 && !m.cut && m.h < 45 && m.gap >= 5, JSON.stringify(m));
+            // Day | All-time | Practice + Friends, and ‹ date ›: in this laptop's font and in Verdana (what
+            // iPhones show, about 20% wider)
             for (const font of ['', 'Verdana']) {
                 const r = await page.evaluate(font => {
                     let st = document.getElementById('__font');
@@ -217,11 +218,8 @@ async function run(browserType, opts, label, phone) {
                         wide: document.documentElement.scrollWidth > innerWidth };
                 }, font);
                 const f = font || 'Segoe UI';
-                if (width < 393) {
-                    check(`${label}: ${width}px ${f}: Day | All-time | Practice and Friends on one line, nothing cut`, r.modeH < 36 && r.frH < 36 && r.side >= 3.5 && r.inMode >= 3.5 && r.inside && !r.wide, JSON.stringify(r));
-                    check(`${label}: ${width}px ${f}: the whole date shows`, r.dateRoom >= r.dateNeeds - 1, `${r.dateRoom} for ${r.dateNeeds}`);
-                } else if (!font) check(`${label}: ${width}px: both rows unchanged`, r.look === '16px / 8px 32px 8px 14px / 5px 14px / 14.4px / 5px 12px' && r.step === 36 && r.modeH < 36, JSON.stringify(r));
-                else console.log(`      ${width}px ${f}, for the record: ${JSON.stringify(r)}`);
+                check(`${label}: ${width}px ${f}: Day | All-time | Practice and Friends on one line, nothing cut`, r.modeH < 36 && r.frH < 36 && r.side >= 3.5 && r.inMode >= 3.5 && r.inside && !r.wide, JSON.stringify(r));
+                check(`${label}: ${width}px ${f}: the whole date shows`, r.dateRoom >= r.dateNeeds - 1, `${r.dateRoom} for ${r.dateNeeds}`);
                 if ([320, 360, 375, 393].includes(width)) await shot(`switch-${width}${font && '-verdana'}`);
             }
             await page.evaluate(() => { document.getElementById('__font').textContent = ''; });
@@ -229,6 +227,119 @@ async function run(browserType, opts, label, phone) {
         await page.setViewportSize({ width: 393, height: 659 });
         await page.evaluate(() => switchTab('test'));
     });
+
+    // ---- 6: every phone screen in both fonts. An iPhone has no Segoe UI (this laptop's font) and shows Verdana,
+    // about 20% wider. `sels` = must stay on one line and uncut; the page never wider than the screen.
+    if (phone) for (const width of [393, 375]) for (const font of ['Segoe UI', 'Verdana']) await part(`${width}px ${font}`, async () => {
+        const is = (name, ok, detail) => check(`${label}: ${width}px ${font}: ${name}`, ok, detail);
+        const file = name => `fit-${width}-${font === 'Verdana' ? 'verdana' : 'segoe'}-${name.replace(/\W+/g, '-').slice(0, 28)}`;
+        await open();
+        await page.setViewportSize({ width, height: 659 });   // (after open: a new page starts at 393)
+        await page.evaluate(font => {
+            const st = document.createElement('style');
+            st.textContent = `body, button, select, input, textarea { font-family: ${font} !important; }`;
+            document.head.appendChild(st);
+            window.dispatchEvent(new Event('resize'));
+            const g = [478500, 20.5, 1937, 4100000, 50], pts = [870.4, 455, 999.9, 12.3, 230], maxes = [1000, 1000, 1000, 1000, 1000], days = {};
+            for (let i = 1; i <= 72; i++) days[new Date(Date.UTC(2026, 11, 19 - i)).toISOString().slice(0, 10)] = i;
+            dailyLocal = Object.fromEntries(Object.entries(days).map(([d, i]) => [d, { done: true, name: 'Review', id: '-me' + d, score: 2567.6, max: 5000, pts, guesses: g, maxes }]));
+            const row = (name, score, p) => ({ name, score, pts: p, g });
+            dailyScoresAll = Object.fromEntries(Object.entries(days).filter(([, i]) => i < 43).map(([d, i]) => [d, { '-ada': i % 2 ? row('Alexander Smith', 3850.4, [900, 850, 700, 400.4, 1000]) : row('Alexander Smith', 1500, [300, 300, 300, 300, 300]),
+                '-bo': row('Bo', 4100, [900, 900, 900, 400, 1000]), ['-me' + d]: row('Review', 2567.6, pts) }]));
+            dailyScoresAll[dailyToday()] = Object.fromEntries([...Array(12)].map((_, i) => ['-p' + i, row('Pal ' + i, 1000, [200, 200, 200, 200, 200])]));
+            dailyLateAll = {};
+            friends = Array.from({ length: 12 }, (_, i) => 'n_pal ' + i);
+            localStorage.removeItem('estimatorQuizNotesDismissed');
+            renderDailyCard(); renderHomeNote();
+            // What is wrong with these elements: nothing when each is on one line, uncut and inside the screen
+            window.__bad = sels => [...document.querySelectorAll(sels)].filter(e => e.getClientRects().length && e.textContent.trim()).map(e => {
+                const r = document.createRange(); r.selectNodeContents(e);
+                const rects = [...r.getClientRects()].filter(b => b.width > 0), left = Math.min(...rects.map(b => b.left)), right = Math.max(...rects.map(b => b.right));
+                const lines = [...new Set(rects.map(b => Math.round(b.bottom)))].sort((a, b) => a - b).filter((b, i, all) => !i || b - all[i - 1] > 8).length;
+                let cut = left < -0.5 || right > innerWidth + 0.5;
+                for (let p = e; p && p !== document.body; p = p.parentElement) {
+                    const b = p.getBoundingClientRect();
+                    if ((getComputedStyle(p).overflowX !== 'visible' || p.matches('.btn, .records-section')) && (right > b.right + 1 || left < b.left - 1)) cut = true;
+                }
+                return lines > 1 || cut ? `"${e.textContent.trim().slice(0, 40)}" ${lines > 1 ? lines + ' lines' : 'cut'}` : '';
+            }).filter(Boolean);
+            window.__page = () => ({ w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight });
+        }, font);
+        // fits = the whole page is on screen, no scrolling
+        const see = async (name, sels, fits) => {
+            await page.waitForTimeout(250);
+            const r = await page.evaluate(sels => ({ bad: __bad(sels), n: document.querySelectorAll(sels).length, page: __page() }), sels);
+            is(name, r.n > 0 && !r.bad.length && r.page.w <= width && (!fits || r.page.h <= 659), JSON.stringify({ bad: r.bad.slice(0, 4), n: r.n, page: r.page }));
+            await shot(file(name));
+        };
+        const HOME = '#daily-card-number, #daily-card-extra, #daily-card-btn, #home-past-btn, .tab-btn, .mode-name, #home-note-action';
+        // (the date part of the card's title may take its own line)
+        await see('home, 72-day streak and 12 friends', HOME, true);
+        await page.evaluate(() => { dailyLocal[dailyToday()] = { done: false, name: 'Review', pts: [400, 300], guesses: [1, 2], maxes: [1000, 1000] }; renderDailyCard(); });
+        await see('home with Continue', HOME, true);
+        const gap = await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.getElementById('daily-card-number'));
+            return Math.round(document.getElementById('daily-card-btn').getBoundingClientRect().left - r.getBoundingClientRect().right); });
+        is('the date is clear of the Continue button', gap >= 0, `${gap}px`);
+        await page.evaluate(() => { dailyLocal[dailyToday()] = { done: true, name: 'Review', id: '-t', score: 2567.6, max: 5000, pts: [870.4, 455, 999.9, 12.3, 230], guesses: [1, 2, 3, 4, 5], maxes: [1000, 1000, 1000, 1000, 1000] }; renderDailyCard(); });
+        await see('home, played today', HOME, true);
+
+        // Every question there is: Submit on screen. The longest ones answered, with the longest fact: Next on screen
+        const q = await page.evaluate(() => {
+            const bottom = id => { const e = document.getElementById(id); return e.offsetHeight ? Math.round(e.getBoundingClientRect().bottom) : 0; };
+            const show = q => { Object.assign(testState, { playerName: 'Review', currentIndex: 0, answers: [], totalScore: 0, isActive: true, isDaily: false, selectedCategory: 'all', shuffledQuestions: [q, q] }); displayCurrentQuestion(); };
+            hideTestScreens();
+            document.getElementById('test-question-container').style.display = 'block'; document.body.classList.add('answering');
+            const text = document.getElementById('current-question-text');
+            const all = questions.map(q => { show(q); return { q, submit: Math.max(bottom('submit-answer-btn'), bottom('number-pad')), scroll: document.documentElement.scrollHeight - innerHeight, size: parseFloat(getComputedStyle(text).fontSize) }; });
+            const f = 'The tower grows by up to 15 cm in summer because its iron expands in the heat, and it leans very slightly away from the sun on hot days too.';
+            const long = all.slice().sort((a, b) => b.q.text.length - a.q.text.length).slice(0, 60).map(({ q }) => {
+                show(q); facts = { [String(q._key)]: { f, s: 'https://en.wikipedia.org/wiki/Estimation' } };
+                document.getElementById('test-answer').value = String(q.answer * 1.5); submitAnswer();
+                if (document.getElementById('ask-dialog').classList.contains('show')) closeAsk(true);
+                return bottom('next-question-btn');
+            });
+            const worst = Math.max(...all.map(x => x.submit));
+            show(all.find(x => x.submit === worst).q);
+            return { n: all.length, submit: worst, off: all.filter(x => x.submit > innerHeight).length, scroll: all.filter(x => x.scroll > 0).length, smallest: Math.min(...all.map(x => x.size)), next: Math.max(...long), sure: Math.min(...long) };
+        });
+        is('every question fits, Submit on screen', q.n > 2000 && q.off === 0 && q.scroll === 0 && q.submit > 300 && q.smallest >= 15, JSON.stringify(q));
+        is('Next on screen after the longest questions, longest fact', q.sure > 0 && q.next <= 659, `${q.next}px`);
+        await shot(file('long question'));
+        await page.evaluate(() => { const q = Object.assign({}, questions[0], { answer: 10000 }); testState.shuffledQuestions = [q, q]; testState.answers = []; displayCurrentQuestion(); document.getElementById('test-answer').value = '15000'; submitAnswer(); });
+        await see('the answer line', '.correct-answer, #points-earned, #next-question-btn');
+        await page.evaluate(() => { nextQuestion(); document.getElementById('test-answer').value = '15000'; submitAnswer(); nextQuestion(); });
+        await see('practice results', '#final-title, #final-buttons .btn');
+        await page.evaluate(() => { resetTest(); friends = ['n_alexander smith', 'n_bo']; openDailyArchive(); });
+        await see('past quizzes', '#daily-archive h2, #archive-tools button, .archive-date');
+        await page.evaluate(() => { dailyFrom = 'archive'; showDailyResults('2026-12-18'); });
+        await page.waitForSelector('.cmp-g');
+        await see('daily results, compare', '#final-title, #daily-final-buttons .btn, #daily-compare .cmp-g, #daily-compare .cmp-p, #daily-compare .cmp-total td');
+        await page.evaluate(() => { resetTest(); switchTab('records'); showRecordsView('board'); setLeaderboardView('2026-12-18'); renderRecords(); });
+        const LB = '#records-switch button, #lb-mode button, #lb-friends, #leaderboard .rank, #leaderboard .leaderboard-name, #leaderboard .leaderboard-score, .day-q-avg, .lb-links button, #signin-warning';
+        await see('a day on the leaderboard', LB, true);
+        await page.evaluate(() => setLeaderboardMode('average'));
+        await see('all-time', LB.replace('#leaderboard .leaderboard-name, ', ''), true);   // (real names, up to 20 letters)
+        await page.evaluate(() => setLeaderboardMode('practice'));
+        await see('practice board', LB.replace('#leaderboard .leaderboard-name, ', ''), true);
+        await page.evaluate(() => { setLeaderboardMode('day'); showRecordsView('friends'); });
+        await see('friends', '#records-switch button, .friends-list .leaderboard-name, .friends-list .leaderboard-score', true);
+        await page.evaluate(() => openHeadToHead('n_alexander smith'));
+        await see('head to head', '.qb-back, #friends-scroll .you-num, #friends-scroll .you-num-label, .h2h-day span, .h2h-lines div', true);
+        await page.evaluate(() => openCompare('2026-12-17', 'friends'));
+        await page.waitForSelector('#compare-scroll .cmp-g');
+        await see('compare', '#compare-view .qb-back, #compare-scroll .cmp-g, #compare-scroll .cmp-p, #compare-scroll .cmp-total td', true);
+        await page.evaluate(() => { closeCompare(); showRecordsView('you'); });
+        await page.waitForTimeout(600);
+        await see('You', '#you-numbers .you-num, #you-numbers .you-num-label, .you-group-switch button, .you-bar-value, #you-daily-chart text, #you-side-chart text', true);
+        await page.evaluate(() => { showRecordsView('board'); switchTab('info'); });
+        await see('Info', '#info-tab h2, #score-curve text');
+        await page.evaluate(() => { switchTab('test'); openAccountModal(); });
+        await see('account', '#account-modal button', true);
+        await page.evaluate(() => { closeAccountModal(); document.getElementById('report-modal').classList.add('show'); });
+        await see('report', '#report-modal .btn', true);
+        await page.evaluate(() => document.getElementById('report-modal').classList.remove('show'));
+    });
+    if (phone) await page.setViewportSize({ width: 393, height: 659 });
 
     // ---- 4: Back
     await part('daily and Back', async () => {

@@ -4,6 +4,9 @@
 //   node tools/fresh-check.mjs --serve         only serve the app like GitHub Pages (for phone-view by hand)
 //   options: --port 8791   --app <path to an index.html>  (default Estimator_Quiz/index.html; use an old copy
 //            to watch the test fail)
+//   CHECK_FONT=Verdana in the environment: phone widths are served in that font. iPhones show Verdana (no
+//            Segoe UI there), this laptop Segoe UI. Every check that starts this server inherits it, so run
+//            the layout ones both ways.
 //
 // The server mimics GitHub Pages: Cache-Control max-age=600, Last-Modified = the "deploy time", an ETag,
 // 304s. Every page it serves gets a small script after the Firebase SDK that turns all database writes
@@ -70,6 +73,7 @@ const hits = { get: 0, head: 0, notModified: 0 };
 function appHtml() {
     let html = readFileSync(APP, 'utf8');
     html = html.replace('firebase-auth-compat.js"></script>', 'firebase-auth-compat.js"></script>\n' + STUB);
+    if (process.env.CHECK_FONT) html = html.replace('</head>', `<style>@media (max-width: 899px) { body, button, select, input, textarea { font-family: ${process.env.CHECK_FONT} !important; } }</style>\n</head>`);
     if (deploy.n > 0) html = html.replace('>Past quizzes</button>', `>Past quizzes build ${deploy.n}</button>`);
     return html;
 }
