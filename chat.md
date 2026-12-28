@@ -229,3 +229,10 @@ _One entry per session, newest at the bottom, capped at 60 KB. Older entries are
 - **Built:** dc9a914 (index.html, database.rules.json, tools/resume-check.mjs, tools/friends-check.mjs picker checks replaced); `users/$uid/dailyPartial` rule deployed (owner-only).
 - **Verified how:** resume-check 57/57 local + live (23/49 on old); friends 97, late 62, dist 18, home-ux 21, records-ux 31, dec17 47; emulator old 11/14 → new 14/14, move-rules passes; live claude-test two-browser run 11/11, cleaned up (read back null).
 - **Open:** Tim's calls on wording ("0 of 5 answered", "Continue this quiz", "Their days you haven't played", "· N to play", "Next one none of us has done"); real iPhone not checked.
+
+## 2026-12-28 · Streak, friends played today, fun facts (builder, manager's brief)
+- **Asked (12-27):** "could you just do the recommended changes right now": "Daily streak, '3 friends played today', and a fun fact after each answer."
+- **Built:** a67c5c3 (index.html, empty facts.json, tools/streak-check.mjs). No rule, question or scoring change.
+- **Decided (Claude):** finished after midnight = not a streak day (late in the account copy only, board unchanged); a fact not loaded at the reveal is skipped.
+- **Verified how:** streak-check 110/110 local + live (4/18 on old); seven other checks pass; screenshots looked at, both widths.
+- **Open:** merge the real facts.json; Tim's calls on wording and placement; real iPhone and real account not checked.
