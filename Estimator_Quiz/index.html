@@ -2776,6 +2776,15 @@
             white-space: nowrap;
         }
 
+        /* Share, with the invite beside it: right under the squares, so neither needs a scroll */
+        .share-row { display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 20px; }
+        .share-row .btn { margin: 0; padding: 11px 20px; white-space: nowrap; }
+        #share-btn { padding: 11px 30px; }
+        .invite-btn[hidden] { display: none; }
+        .friends-invite { text-align: center; margin-bottom: 12px; }
+        .friends-invite .btn { margin: 0; padding: 9px 18px; }
+        .no-records .friends-invite { margin: 18px 0 0; }
+
         .squares-together {
             display: inline-block;
             white-space: nowrap;
@@ -3212,6 +3221,7 @@
             .final-results .final-score { font-size: 2.8em; line-height: 1.2; }
             .final-results .final-score-label { margin-bottom: 8px; }
             .final-results .daily-squares { margin-bottom: 10px; }
+            .final-results .share-row { margin-bottom: 14px; }
             .final-results { padding: 16px; }
             .final-results .score-breakdown { padding: 12px; margin-bottom: 12px; }
             #daily-final-buttons .btn { padding: 8px 18px; }
@@ -3228,6 +3238,7 @@
             .daily-card-extra { font-size: min(0.9em, 3vw); }
             .result-display .correct-answer { font-size: min(1em, 3.9vw); }
             .final-results h2 { font-size: 1.2em; }
+            .share-row .btn, #share-btn { font-size: min(1em, 4vw); padding-left: 4.4vw; padding-right: 4.4vw; }
             .login-modal-buttons .btn, .report-modal-buttons .btn, #final-buttons .btn { padding-left: 14px; padding-right: 14px; }
             .signin-warning { font-size: min(12px, 2.75vw); }
             .qb-back { flex: none; white-space: nowrap; }
@@ -3721,6 +3732,10 @@ Population of Tokyo?, 13960000"></textarea>
                 <div class="final-categories" id="final-categories"></div>
                 <div id="daily-final" style="display: none;">
                     <div class="daily-squares" id="daily-squares"></div>
+                    <div class="share-row">
+                        <button class="btn btn-primary" id="share-btn" onclick="shareDaily()">Share</button>
+                        <button class="btn btn-secondary invite-btn" onclick="shareInvite()" hidden>Invite a friend</button>
+                    </div>
                 </div>
                 <!-- Daily: you and the friends who played this day, question by question -->
                 <div class="daily-compare" id="daily-compare" style="display: none;"></div>
@@ -3728,9 +3743,8 @@ Population of Tokyo?, 13960000"></textarea>
                     <h3>Question Breakdown</h3>
                     <!-- Breakdown items will be added here -->
                 </div>
-                <!-- Daily: Share and the day's board come after the breakdown -->
+                <!-- Daily: the day's board comes after the breakdown -->
                 <div id="daily-final-after" style="display: none;">
-                    <button class="btn btn-primary" onclick="shareDaily()" style="font-size: 1.1em; padding: 12px 35px;">Share</button>
                     <h3 class="daily-board-title">Today</h3>
                     <ul class="leaderboard daily-board" id="daily-board"></ul>
                 </div>
@@ -3981,7 +3995,7 @@ Population of Tokyo?, 13960000"></textarea>
             const testing = /[?&]fresh\b/.test(location.search);
             if (!/\.github\.io$/.test(location.hostname) && !testing) return;
             const THROTTLE_MS = testing ? 1000 : 60000;
-            const pageUrl = location.pathname + location.search;
+            const pageUrl = () => location.pathname + location.search;   // now, not at load: an invite's ?friend= is taken off
             const pageTime = Date.parse(document.lastModified);
             let lastCheck = 0;
             let waiting = null;   // newer Last-Modified seen while the player was busy
@@ -4002,13 +4016,13 @@ Population of Tokyo?, 13960000"></textarea>
                     if (sessionStorage.getItem('estimatorQuizFreshReload') === live) return;  // once per build
                     sessionStorage.setItem('estimatorQuizFreshReload', live);
                 } catch (e) { return; }
-                fetch(pageUrl, { cache: 'reload' }).then(() => location.reload(), () => {});
+                fetch(pageUrl(), { cache: 'reload' }).then(() => location.reload(), () => {});
             }
 
             function check() {
                 if (Date.now() - lastCheck < THROTTLE_MS || !isFinite(pageTime)) return;
                 lastCheck = Date.now();
-                fetch(pageUrl, { method: 'HEAD', cache: 'no-store' }).then(response => {
+                fetch(pageUrl(), { method: 'HEAD', cache: 'no-store' }).then(response => {
                     const live = response.ok && response.headers.get('Last-Modified');
                     const liveTime = live ? Date.parse(live) : NaN;
                     if (!isFinite(liveTime) || liveTime <= pageTime) return;
@@ -5257,6 +5271,7 @@ Population of Tokyo?, 13960000"></textarea>
             document.getElementById('final-buttons').style.display = 'none';
             document.getElementById('daily-final-buttons').style.display = 'flex';
             fillResultCompare();
+            document.querySelector('.share-row .invite-btn').hidden = !myInviteKey();
 
             document.querySelector('#daily-final-after .daily-board-title').textContent =
                 date === dailyToday() ? 'Today' : dailyLabel(date);
@@ -5421,7 +5436,10 @@ Population of Tokyo?, 13960000"></textarea>
         }
 
         function shareDaily() {
-            const text = dailyShareText(dailyShown || dailyToday());
+            shareText(dailyShareText(dailyShown || dailyToday()));
+        }
+
+        function shareText(text) {
             const copy = () => {
                 const done = () => showNotification('Copied. Paste it in a chat.', 'success');
                 const fallback = () => {
@@ -8304,6 +8322,83 @@ Population of Tokyo?, 13960000"></textarea>
             return playerNames()[key] || (String(key).startsWith('n_') ? String(key).slice(2) : 'Player');
         }
 
+        // ----- Invite a friend: a link that offers whoever opens it one tap to add you -----
+        // The link carries only your player key (?friend=u_<uid> or ?friend=n_<name>), which the public
+        // board already shows. The name in the question comes from the board, never from the link, so a
+        // made-up link can't put words on the page. Nothing is added without a tap, and only the
+        // opener's own list changes.
+        const INVITE_LINK = 'https://timothyhadfield.github.io/Estimator_Quiz/';
+        const INVITE_KEY = 'estimatorQuizInvite';   // {k, t}: an invite opened here and not answered yet
+        const INVITE_MS = 24 * 60 * 60 * 1000;
+
+        function validPlayerKey(key) {
+            if (typeof key !== 'string' || key.length < 3 || key.length > 64) return false;
+            if (/^u_[A-Za-z0-9_-]+$/.test(key)) return true;
+            return key.startsWith('n_') && !key.includes('@') && key === 'n_' + cleanName(key.slice(2)).toLowerCase()
+                && !/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/.test(key);
+        }
+
+        // Your key once others can see you on a board; null before that (the link would lead nowhere)
+        function myInviteKey() {
+            let key = null, played = false;
+            const mine = Object.keys(dailyLocal).filter(d => dailyLocal[d] && dailyLocal[d].done).sort().reverse();
+            if (currentUser) {
+                key = 'u_' + currentUser.uid;
+                played = mine.some(d => dailyOwner(dailyLocal[d]) === key);
+            } else {
+                const last = mine.find(d => !dailyOwner(dailyLocal[d]) && dailyLocal[d].name);
+                if (last) { key = 'n_' + String(dailyLocal[last].name).trim().toLowerCase(); played = true; }
+            }
+            return key && validPlayerKey(key) && (played || playerNames()[key]) ? key : null;
+        }
+
+        function shareInvite() {
+            const key = myInviteKey();
+            if (key) shareText(`Play the Estimator Quiz with me: ${INVITE_LINK}?friend=${encodeURIComponent(key)}`);
+        }
+
+        function inviteButtonHtml() {
+            return myInviteKey() ? '<div class="friends-invite"><button class="btn btn-secondary invite-btn" onclick="shareInvite()">Invite a friend</button></div>' : '';
+        }
+
+        // Opened from an invite: keep the key (the page may reload for a new build) and clean the address
+        (function () {
+            const params = new URLSearchParams(location.search);
+            if (!params.has('friend')) return;
+            const key = params.get('friend');
+            if (validPlayerKey(key)) try { localStorage.setItem(INVITE_KEY, JSON.stringify({ k: key, t: Date.now() })); } catch (e) {}
+            params.delete('friend');
+            const rest = params.toString().replace(/=(?=&|$)/g, '');
+            history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+        })();
+
+        function pendingInvite() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(INVITE_KEY));
+                return saved && validPlayerKey(saved.k) && Date.now() - saved.t < INVITE_MS ? saved.k : null;
+            } catch (e) { return null; }
+        }
+
+        // Asked on home, once the sign-in and the names are known and nothing else is open
+        function offerInvite() {
+            const key = pendingInvite();
+            const done = () => { clearInterval(inviteTimer); try { localStorage.removeItem(INVITE_KEY); } catch (e) {} };
+            if (!key) { done(); return; }
+            if (!accountReady || !dailyScoresLoaded || testState.isActive || askResolve) return;
+            if (!document.getElementById('test-tab').classList.contains('active') || document.getElementById('test-mode-selection').style.display === 'none') return;
+            if (document.querySelector('.login-modal.show, .report-modal.show')) return;
+            const name = playerNames()[key];
+            if (!name) { if (recordsLoaded && dailyLateLoaded) done(); return; }   // nobody by that key
+            if (key === 'u_' + (currentUser && currentUser.uid) || key === myInviteKey()) { done(); return; }
+            if (isFriend(key)) { done(); showNotification(`${name} is already your friend`, 'info'); return; }
+            clearInterval(inviteTimer);
+            askConfirm({ title: `Add ${name} as a friend?`, text: 'Compare your scores in Records.', ok: 'Add', cancel: 'Not now' }).then(yes => {
+                done();
+                if (yes && !isFriend(key)) toggleFriend(key);
+            });
+        }
+        const inviteTimer = setInterval(offerInvite, 400);
+
         // Firebase gives a 5-item list back as an array or as {index: value}
         function asList(v) {
             if (!v || typeof v !== 'object') return [];
@@ -8529,11 +8624,11 @@ Population of Tokyo?, 13960000"></textarea>
             if (h2hOpen) {
                 html = headToHeadHtml(h2hOpen);
             } else if (!friends.length) {
-                html = `<div class="no-records"><h3>No friends yet</h3><p>${FRIENDS_EMPTY}</p></div>`;
+                html = `<div class="no-records"><h3>No friends yet</h3><p>${FRIENDS_EMPTY}</p>${inviteButtonHtml()}</div>`;
             } else {
                 const list = friends.map(k => ({ k, name: friendName(k), h: headToHead(k), todo: friendDaysToPlay(k).length }))
                     .sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
-                html = '<ul class="leaderboard friends-list">' + list.map(f => `
+                html = inviteButtonHtml() + '<ul class="leaderboard friends-list">' + list.map(f => `
                     <li class="leaderboard-item tappable" role="button" tabindex="0" data-key="${escapeHtml(f.k)}" onclick="openHeadToHead(this.dataset.key)">
                         <div class="leaderboard-info">
                             <div class="leaderboard-name">${escapeHtml(f.name)}</div>

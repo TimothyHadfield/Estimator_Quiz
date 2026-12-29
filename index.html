@@ -7,9 +7,10 @@
     <link rel="apple-touch-icon" href="Estimator_Quiz/apple-touch-icon.png">
     <link rel="icon" type="image/svg+xml" href="Estimator_Quiz/icon.svg">
     <!-- The short address (…github.io/Estimator_Quiz) used in shared scores: sends people to the app -->
-    <meta http-equiv="refresh" content="0; url=Estimator_Quiz/">
+    <!-- (the part after "?" goes along: an invite link carries ?friend=…; the refresh, only without scripts, can't) -->
+    <noscript><meta http-equiv="refresh" content="0; url=Estimator_Quiz/"></noscript>
     <link rel="canonical" href="https://timothyhadfield.github.io/Estimator_Quiz/Estimator_Quiz/">
-    <script>location.replace('Estimator_Quiz/');</script>
+    <script>location.replace('Estimator_Quiz/' + location.search);</script>
 </head>
 <body>
     <a href="Estimator_Quiz/">Open Estimator Quiz</a>
