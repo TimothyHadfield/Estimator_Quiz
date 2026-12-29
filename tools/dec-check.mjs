@@ -71,7 +71,7 @@ try {
         check('a 400-digit answer is refused', await p.evaluate(() => testState.answers.length === 1));
         const q2 = await p.evaluate(() => testState.shuffledQuestions[1].text);
         await p.reload(); await ready(p);
-        check('home offers to continue the practice test', /1 of 5 answered/.test(await p.locator('.mode-desc').textContent()));
+        check('home offers to continue the practice test', /1 of 5 answered/.test(await p.locator('.test-mode-option .mode-desc').textContent()));
         await p.evaluate(() => { askedQuestionIds = []; });
         await p.locator('.test-mode-option').click();
         await p.click('#ask-dialog-ok', { timeout: 2000 }).catch(() => {});

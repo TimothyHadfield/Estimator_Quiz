@@ -1735,6 +1735,29 @@
             color: #f44336;
         }
 
+        /* "Remember these?": your first guess beside this one; no feedback (nothing there is sent) */
+        .then-now { color: #ccc; margin-bottom: 10px; font-size: min(1em, 3.9vw); }
+        .then-now span { display: inline-block; }
+        body.remembering .feedback-row { display: none; }
+        .remember-card {
+            max-width: 400px;
+            margin: 22px auto 0;
+            padding: 12px 8px;
+            background: rgba(255,255,255,0.08);
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 15px;
+            cursor: pointer;
+        }
+        .remember-card:hover { background: rgba(102, 126, 234, 0.2); border-color: rgba(102, 126, 234, 0.5); }
+        .remember-card.none-due { cursor: default; opacity: 0.6; }
+        .remember-card.none-due:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.1); }
+        .remember-card[hidden], #remember-final, .remember-results .final-score, .remember-results .final-score-label, .remember-results .final-categories { display: none; }
+        .remember-results #remember-final { display: block; }
+        #remember-final .you-numbers { grid-template-columns: repeat(3, 1fr); margin: 14px 0; }
+        #remember-final .btn { margin: 0 5px 14px; }
+        .you-remember { text-align: center; color: #ccc; margin-bottom: 8px; }
+        .you-remember b { color: white; }
+
         .fun-fact {
             max-width: 520px;
             margin: 0 auto 10px;
@@ -3667,6 +3690,12 @@ Population of Tokyo?, 13960000"></textarea>
                     <button class="btn btn-secondary" onclick="backToModeSelection()">Back</button>
                     <button class="btn btn-primary" onclick="startTest()" style="font-size: 1.1em; padding: 12px 35px;">Start Test</button>
                 </div>
+
+                <!-- Questions you've answered before (renderRememberCard); hidden below 10 of them -->
+                <div class="remember-card" id="remember-card" role="button" tabindex="0" onclick="startRemember()" hidden>
+                    <div class="mode-name">Remember these?</div>
+                    <div class="mode-desc" id="remember-desc"></div>
+                </div>
             </div>
 
             <div class="test-question-container" id="test-question-container">
@@ -3704,6 +3733,8 @@ Population of Tokyo?, 13960000"></textarea>
                 <div class="result-display" id="result-display" aria-live="polite">
                     <div class="correct-answer">Correct Answer: <span id="correct-answer-value">0</span></div>
                     <div class="points-earned" id="points-earned">+0 points</div>
+                    <!-- "Remember these?" only: the first guess beside this one -->
+                    <div class="then-now" id="then-now" hidden></div>
                     <!-- Filled only once the answer is in (showFact), emptied for the next question -->
                     <div class="fun-fact" id="fun-fact" hidden></div>
                     <!-- Feedback for later analysis only: nothing here changes a question or a score -->
@@ -3736,6 +3767,13 @@ Population of Tokyo?, 13960000"></textarea>
                         <button class="btn btn-primary" id="share-btn" onclick="shareDaily()">Share</button>
                         <button class="btn btn-secondary invite-btn" onclick="shareInvite()" hidden>Invite a friend</button>
                     </div>
+                </div>
+                <!-- "Remember these?": first time, now, how many remembered (finishRemember) -->
+                <div id="remember-final">
+                    <div class="you-numbers" id="remember-numbers"></div>
+                    <p class="you-summary" id="remember-note"></p>
+                    <button class="btn btn-secondary" onclick="resetTest()">Done</button>
+                    <button class="btn btn-primary" id="remember-more" onclick="startRemember()">More</button>
                 </div>
                 <!-- Daily: you and the friends who played this day, question by question -->
                 <div class="daily-compare" id="daily-compare" style="display: none;"></div>
@@ -3773,6 +3811,7 @@ Population of Tokyo?, 13960000"></textarea>
                 <!-- Your own numbers: dailies on this device and in your account, practice answers -->
                 <div id="you-view" style="display: none;">
                     <div class="you-numbers" id="you-numbers"></div>
+                    <div class="you-remember" id="you-remember" hidden></div>
                     <div class="you-scroll" id="you-scroll">
                         <h3 class="you-title">Daily scores</h3>
                         <div id="you-daily-chart"></div>
@@ -4061,6 +4100,7 @@ Population of Tokyo?, 13960000"></textarea>
             answers: [],
             totalScore: 0,
             isActive: false,
+            isRemember: false,     // "Remember these?": a round that counts for nothing but itself
             selectedCategory: 'all'
         };
 
@@ -4215,6 +4255,7 @@ Population of Tokyo?, 13960000"></textarea>
                 }
                 syncDailyWithAccount();
                 syncFriendsWithAccount();
+                syncRememberWithAccount();
                 spreadAccountName();
                 accountReady = true;
                 renderAccount();
@@ -4234,6 +4275,7 @@ Population of Tokyo?, 13960000"></textarea>
         function renderAccount() {
             const signedIn = !!currentUser;
             const name = accountName();
+            renderRememberCard();
             document.body.classList.toggle('account-signed-in', signedIn);
             document.getElementById('profile-btn').classList.toggle('signed-in', signedIn);
             document.getElementById('profile-icon').style.display = signedIn && name ? 'none' : 'block';
@@ -4920,7 +4962,8 @@ Population of Tokyo?, 13960000"></textarea>
             ['test-mode-selection', 'test-intro', 'daily-intro', 'daily-archive', 'test-question-container', 'final-results'].forEach(id => {
                 document.getElementById(id).style.display = 'none';
             });
-            document.body.classList.remove('answering');
+            document.body.classList.remove('answering', 'remembering');
+            document.getElementById('final-results').classList.remove('remember-results');
             // Leaving a past day's results: the laptop's side leaderboard goes back to today
             if (document.body.classList.contains('board-beside')) {
                 document.body.classList.remove('board-beside');
@@ -5088,6 +5131,7 @@ Population of Tokyo?, 13960000"></textarea>
 
                 testState.playerName = entry.name;
                 testState.isDaily = true;
+                testState.isRemember = false;
                 testState.dailyDate = date;
                 testState.currentIndex = entry.pts.length;
                 testState.shuffledQuestions = list.map(item => {
@@ -5164,6 +5208,7 @@ Population of Tokyo?, 13960000"></textarea>
             if (!entry.late) entry.unsent = true;
             else entry.lateUnsent = true;
             saveDailyLocal();
+            if (entry.late || entry.after) stampLateDays([date]);
 
             // One row on today's board, with each answer so others can tap it open. A signed-in
             // player who already has one is refused by the rules. Past-day plays stay off the board:
@@ -6008,7 +6053,7 @@ Population of Tokyo?, 13960000"></textarea>
         const PRACTICE_NOW_KEY = 'estimatorQuizPracticeNow';
 
         function savePracticeNow() {
-            if (!testState.isActive || testState.isDaily || !testState.answers.length) return;
+            if (!testState.isActive || testState.isDaily || testState.isRemember || !testState.answers.length) return;
             try {
                 localStorage.setItem(PRACTICE_NOW_KEY, JSON.stringify({ name: testState.playerName, t: Date.now(),
                     keys: testState.shuffledQuestions.map(q => String(q._key)),
@@ -6046,6 +6091,7 @@ Population of Tokyo?, 13960000"></textarea>
             testState.isActive = true;
             testState.selectedCategory = 'all';
             testState.isDaily = false;
+            testState.isRemember = false;
             if (testState.currentIndex >= list.length) { finishTest(); return true; }
             hideTestScreens();
             document.getElementById('test-question-container').style.display = 'block'; document.body.classList.add('answering');
@@ -6110,6 +6156,7 @@ Population of Tokyo?, 13960000"></textarea>
             testState.isActive = true;
             testState.selectedCategory = 'all';
             testState.isDaily = false;
+            testState.isRemember = false;
 
             hideTestScreens();
             document.getElementById('test-question-container').style.display = 'block'; document.body.classList.add('answering');
@@ -6135,6 +6182,7 @@ Population of Tokyo?, 13960000"></textarea>
             document.getElementById('test-answer').disabled = false;
             document.getElementById('number-pad').classList.remove('answered');
             resetFeedbackButtons();
+            showThenNow(null);
             showFact(null);
             loadFacts();
             fitQuestionText();
@@ -6287,15 +6335,20 @@ Population of Tokyo?, 13960000"></textarea>
 
             const points = calculatePoints(userAnswer, correctAnswer, multiplier, question.text);
 
+            // "Remember these?": the player has seen the answer, so this guess goes nowhere but the
+            // player's own remember list (no asked list, question stats, guess log or averages)
+            const remembering = testState.isRemember;
+            if (remembering) saveRemembered(question, userAnswer);
+
             // Mark this question as asked so it won't appear again until all questions are answered
-            if (!testState.isDaily && !askedQuestionIds.includes(question.id)) {
+            if (!testState.isDaily && !remembering && !askedQuestionIds.includes(question.id)) {
                 askedQuestionIds.push(question.id);
                 saveAskedQuestions();
             }
 
             // Update question's average tracking
             // (the daily quiz never changes question stats, so it scores the same for everyone)
-            const originalQuestion = testState.isDaily ? null : questions.find(q => q.id === question.id);
+            const originalQuestion = testState.isDaily || remembering ? null : questions.find(q => q.id === question.id);
             if (originalQuestion) {
                 originalQuestion.avgPoints = (originalQuestion.avgPoints || 0) + points;
                 originalQuestion.avgCount = (originalQuestion.avgCount || 0) + 1;
@@ -6317,7 +6370,7 @@ Population of Tokyo?, 13960000"></textarea>
 
             // Every guess is kept (number, time, points, daily or not, and the answer it was scored
             // against, since a question can be reworded later) for the operator's charts
-            if (question._key !== undefined) {
+            if (question._key !== undefined && !remembering) {
                 const guess = { g: userAnswer, t: Date.now(), p: points, a: question.answer };
                 if (testState.isDaily) guess.d = true;
                 database.ref('guesses/' + question._key).push(guess)
@@ -6325,7 +6378,7 @@ Population of Tokyo?, 13960000"></textarea>
             }
 
             // Update true average tracking
-            if (!testState.isDaily) {
+            if (!testState.isDaily && !remembering) {
                 trueAverageData.totalPoints += points;
                 trueAverageData.totalAnswers++;
                 recordTrueAverage(points);
@@ -6363,6 +6416,7 @@ Population of Tokyo?, 13960000"></textarea>
                 pointsEl.classList.add('bad');
             }
 
+            showThenNow(remembering ? question : null, userAnswer, points);
             showFact(String(question._key));
             document.getElementById('result-display').classList.add('show');
             document.getElementById('running-total').textContent = Math.round(testState.totalScore).toLocaleString('en-US');
@@ -6471,6 +6525,7 @@ Population of Tokyo?, 13960000"></textarea>
                 finishDaily();
                 return;
             }
+            if (testState.isRemember) { finishRemember(); return; }
             testState.isActive = false;
             clearPracticeNow();
 
@@ -6490,7 +6545,9 @@ Population of Tokyo?, 13960000"></textarea>
             records.sort((a, b) => b.score - a.score); // Higher score is better
             records = records.slice(0, 100);
             dbWrite(database.ref('records').push(newRecord));
-            saveTestToAccount('estimation', newRecord.score, newRecord.questionsAnswered, 'all', newRecord.answers);
+            // (the account's copy also keeps the answer of the day, so a later correction can be told apart)
+            saveTestToAccount('estimation', newRecord.score, newRecord.questionsAnswered, 'all',
+                testState.answers.map(a => ({ k: String(a.key), g: a.userAnswer, p: a.points, a: Number(a.correctAnswer) })));
             addToPracticeLog(testState.answers);
 
             hideTestScreens();
@@ -6517,9 +6574,10 @@ Population of Tokyo?, 13960000"></textarea>
         }
 
         function resetTest() {
-            if (testState.isActive && !testState.isDaily) clearPracticeNow();   // left on purpose
+            if (testState.isActive && !testState.isDaily && !testState.isRemember) clearPracticeNow();   // left on purpose
             testState.isActive = false;
             testState.isDaily = false;
+            testState.isRemember = false;
             dailyShown = null;
             if (dailyBoardRef) dailyBoardRef.off();
             dailyBoardRef = null;
@@ -6553,6 +6611,326 @@ Population of Tokyo?, 13960000"></textarea>
             renderRecords();
             updateCategorySelects();
             showNotification('All records have been reset', 'success');
+        }
+
+        // ===== REMEMBER THESE? =====
+        // Tim 2026-12-28: "questions that you've already seen before to see if you remember them or have
+        // retained anything". Practice test screen → up to 5 questions this player has answered in a daily
+        // (late ones too) or a practice test. The player has seen the answers, so a round never touches
+        // records, tests, the daily, the guess log, question stats or averages: the only thing written is
+        // users/<uid>/remember (owner-only), or this device's copy when signed out.
+        //   {q: {<question key>: {t: when, s: step, g: guess, a: the answer then}}, late: {<date>: when played}}
+        // Step 0 = missed, 1–3 = remembered (within 10%); the question comes back REMEMBER_DAYS[step] days on.
+        // Nothing answered in the last 7 days is asked; the worst first guesses go first.
+        const REMEMBER_KEY = 'estimatorQuizRemember';   // {<'u_uid' or 'device'>: the node above}
+        const REMEMBER_MIN = 10;
+        const REMEMBER_ROUND = 5;
+        const REMEMBER_DAYS = [7, 7, 30, 90];
+
+        function rememberOwner() {
+            return currentUser ? 'u_' + currentUser.uid : 'device';
+        }
+
+        function loadRememberAll() {
+            try {
+                const all = JSON.parse(localStorage.getItem(REMEMBER_KEY));
+                return all && typeof all === 'object' ? all : {};
+            } catch (e) { return {}; }
+        }
+
+        function rememberState() {
+            const own = loadRememberAll()[rememberOwner()] || {};
+            return { q: own.q || {}, late: own.late || {} };
+        }
+
+        function saveRememberState(state) {
+            const all = loadRememberAll();
+            all[rememberOwner()] = state;
+            try { localStorage.setItem(REMEMBER_KEY, JSON.stringify(all)); } catch (e) {}
+        }
+
+        // Two copies (two devices, or signed out and then in): the later answer decides whether it's
+        // remembered, and a remembered question keeps the furthest step either copy had
+        function mergeRemember(a, b) {
+            const out = { q: Object.assign({}, a.q), late: Object.assign({}, a.late) };
+            Object.entries(b.q || {}).forEach(([key, row]) => {
+                const own = out.q[key];
+                if (!row || typeof row.t !== 'number') return;
+                if (!own) { out.q[key] = row; return; }
+                const last = row.t > own.t ? row : own, other = last === row ? own : row;
+                out.q[key] = last.s > 0 && other.a === last.a && other.s > last.s ? Object.assign({}, last, { s: other.s }) : last;
+            });
+            Object.entries(b.late || {}).forEach(([date, t]) => { if (!(out.late[date] <= t)) out.late[date] = t; });
+            return out;
+        }
+
+        // Signed in: this device's copy and the account's become one, along with what was done signed out
+        // here (as with dailies). Another account's copy stays under its own name.
+        function syncRememberWithAccount() {
+            if (!currentUser || !accountData) return;
+            const all = loadRememberAll(), me = rememberOwner();
+            const remote = accountData.remember || {};
+            const state = mergeRemember(mergeRemember(remote, all[me] || {}), all.device || {});
+            all[me] = state;
+            delete all.device;
+            // Practice answers given here signed out now count for this account, and only this one
+            const log = loadPracticeLog();
+            const loose = log.filter(row => row && !row.u && !row.c);
+            loose.forEach(row => { row.c = currentUser.uid; });
+            try {
+                localStorage.setItem(REMEMBER_KEY, JSON.stringify(all));
+                if (loose.length) localStorage.setItem(PRACTICE_LOG_KEY, JSON.stringify(log));
+            } catch (e) {}
+            sendRemember(state, remote);
+        }
+
+        // Only what the account doesn't have yet, in one update. Quiet when refused or offline: the device
+        // has it, and the next visit tries again (rememberSent: not over and over in this one).
+        const rememberSent = {};
+        function sendRemember(state, remote) {
+            if (!currentUser) return;
+            const changes = {};
+            const add = (path, value, there) => {
+                const text = JSON.stringify(value), id = currentUser.uid + '/' + path;
+                if (there || rememberSent[id] === text) return;
+                rememberSent[id] = text;
+                changes[path] = value;
+            };
+            const theirs = remote || {};
+            Object.entries(state.q).forEach(([key, row]) => {
+                const r = (theirs.q || {})[key];
+                add('q/' + key, { t: row.t, s: row.s, g: row.g, a: row.a }, r && r.t === row.t && r.s === row.s);
+            });
+            Object.entries(state.late).forEach(([date, t]) => add('late/' + date, t, (theirs.late || {})[date] === t));
+            if (!Object.keys(changes).length) return;
+            database.ref('users/' + currentUser.uid + '/remember').update(changes)
+                .catch(err => console.warn('Remember list not saved to the account:', err));
+        }
+
+        // The day is the player's own (dailyToday), also when a test sets it
+        function rememberNow() {
+            const today = dailyToday();
+            return localDateOf(new Date().toISOString()) === today ? Date.now() : Date.parse(today + 'T12:00:00');
+        }
+
+        function rememberDay(t) {
+            return t > 0 && t < 4e12 ? dailyDayIndex(localDateOf(new Date(t).toISOString())) : 0;
+        }
+
+        // A daily played late doesn't say when. Noted when it's finished; for older ones, when first seen
+        // here, so they wait a week from then rather than come up a day after they were played.
+        function stampLateDays(dates) {
+            const state = rememberState();
+            const missing = dates.filter(date => !state.late[date]);
+            if (!missing.length) return state;
+            missing.forEach(date => { state.late[date] = rememberNow(); });
+            saveRememberState(state);
+            return state;
+        }
+
+        // Could these points have come from today's answer? (spread: how far the multiplier may have moved)
+        function answerFits(guess, points, q, spread) {
+            if (typeof points !== 'number') return false;
+            const B = q.multiplier || 1;
+            return calculatePoints(guess, q.answer, B / spread, q.text) - 1.5 <= points
+                && points <= calculatePoints(guess, q.answer, B * spread, q.text) + 1.5;
+        }
+
+        // Every question this player has answered that still exists: {key, q, first: {g, t, same, a}, day: last
+        // answered, row: its remember row, due: day it can come back}. first.same: the answer is still the
+        // one that guess was made against; otherwise the two guesses are not compared.
+        function rememberHistory() {
+            const owner = rememberOwner(), uid = currentUser ? currentUser.uid : null;
+            const dates = Object.keys(dailyLocal).filter(date => {
+                const entry = dailyLocal[date];
+                if (!entry || !entry.done || !entry.guesses) return false;
+                return !dailyOwner(entry) || dailyOwner(entry) === owner;
+            });
+            const isLate = date => dailyLocal[date] && (dailyLocal[date].late || dailyLocal[date].after);
+            const state = stampLateDays(dates.filter(isLate));
+            if (uid) sendRemember(state, (accountData || {}).remember);
+            return Promise.all([questionsLoaded, ...dates.map(date => loadDailyQuestions(date).then(list => ({ date, list })).catch(() => null))]).then(([, ...days]) => {
+                if (owner !== rememberOwner()) return [];
+                const items = {}, byKey = {};
+                questions.forEach(q => { byKey[String(q._key)] = q; });
+                const add = (key, guess, t, a, same) => {
+                    const q = Object.prototype.hasOwnProperty.call(byKey, key) ? byKey[key] : null;
+                    if (!q || typeof q.answer !== 'number' || typeof guess !== 'number' || !isFinite(guess)) return;
+                    const item = items[key] || (items[key] = { key, q, first: null, day: 0 });
+                    item.day = Math.max(item.day, rememberDay(t));
+                    if (!item.first || t < item.first.t) item.first = { g: guess, t, a, same: same(q) };
+                };
+                days.forEach(day => {
+                    const entry = day && dailyLocal[day.date];
+                    if (!entry) return;
+                    const t = isLate(day.date) ? state.late[day.date] : Date.parse(day.date + 'T12:00:00');
+                    const guesses = asList(entry.guesses), pts = asList(entry.pts);
+                    day.list.forEach((item, i) => add(String(item.key), guesses[i], t, Number(item.answer), q => Number(item.answer) === q.answer
+                        && !(REWORDED_DAILY[day.date] || []).includes(i) && answerFits(guesses[i], pts[i], q, 1)));
+                });
+                const practice = (row, t, a) => { if (row) add(String(row.k), row.g, t, a, q => typeof a === 'number' ? a === q.answer : answerFits(row.g, row.p, q, 2)); };
+                const log = loadPracticeLog().filter(row => row && (uid ? (row.u || row.c) === uid : !row.u && !row.c));
+                const logged = {};
+                log.forEach(row => { logged[row.k + '|' + row.g] = row.a; practice(row, row.t, row.a); });
+                Object.values((uid && accountData && accountData.tests) || {}).forEach(test => {
+                    asList(test && test.answers).forEach(row => { if (row) practice(row, test.date, typeof row.a === 'number' ? row.a : logged[row.k + '|' + row.g]); });
+                });
+                return Object.values(items).map(item => {
+                    const row = state.q[item.key];
+                    item.due = item.day + 7;
+                    if (row) {
+                        const step = row.a === item.q.answer ? row.s : 0;   // the answer changed since: start over
+                        item.row = row;
+                        item.due = Math.max(item.due, rememberDay(row.t) + (REMEMBER_DAYS[step] || 7));
+                    }
+                    return item;
+                });
+            });
+        }
+
+        // How far off a guess was, as a ratio; the wrong side of zero is as far as it gets
+        function howFarOff(guess, answer) {
+            if (guess === answer) return 0;
+            return guess * answer > 0 ? Math.abs(Math.log(guess / answer)) : Infinity;
+        }
+
+        function rememberDue(items) {
+            const today = dailyDayIndex(dailyToday());
+            const off = item => howFarOff(item.first.g, typeof item.first.a === 'number' ? item.first.a : item.q.answer);
+            return items.filter(item => item.due <= today).sort((a, b) => { const x = off(a), y = off(b); return x === y ? 0 : y - x; });
+        }
+
+        // "Next ones Jan. 4" when nothing is due
+        function rememberNextText(items) {
+            const next = Math.min(...items.map(item => item.due));
+            const date = new Date(next * 86400000).toISOString().slice(0, 10);
+            return 'Next ones ' + dailyLabel(date).replace(/, \d{4}$/, '');
+        }
+
+        function renderRememberCard() {
+            const card = document.getElementById('remember-card');
+            const intro = document.getElementById('test-intro');
+            if (intro.style.display !== 'block') return;
+            if (!accountReady) { card.hidden = true; return; }
+            const owner = rememberOwner();
+            rememberHistory().then(items => {
+                if (owner !== rememberOwner()) return;
+                card.hidden = items.length < REMEMBER_MIN;
+                if (card.hidden) return;
+                const n = Math.min(REMEMBER_ROUND, rememberDue(items).length);
+                card.classList.toggle('none-due', !n);
+                card.setAttribute('aria-disabled', String(!n));
+                document.getElementById('remember-desc').textContent = n
+                    ? `${n} question${n !== 1 ? 's' : ''} you've answered before` : rememberNextText(items);
+            }).catch(err => console.warn('Remember list not loaded:', err));
+        }
+
+        function startRemember() {
+            if (testState.isActive || !accountReady) return;
+            rememberHistory().then(items => {
+                const due = rememberDue(items).slice(0, REMEMBER_ROUND);
+                if (testState.isActive || items.length < REMEMBER_MIN || !due.length) return;
+                Object.assign(testState, { playerName: '', currentIndex: 0, shuffledQuestions: due.map(item => item.q), answers: [],
+                    totalScore: 0, isActive: true, isDaily: false, isRemember: true, selectedCategory: 'all',
+                    rememberFor: rememberOwner(),
+                    rememberFirst: Object.fromEntries(due.map(item => [item.key, item.first])) });
+                hideTestScreens();
+                document.getElementById('test-question-container').style.display = 'block';
+                document.body.classList.add('answering', 'remembering');
+                document.getElementById('test-categories').textContent = 'Remember these?';
+                document.getElementById('next-question-btn').textContent = 'Next Question';
+                displayCurrentQuestion();
+            }).catch(err => console.warn('Remember list not loaded:', err));
+        }
+
+        function rememberHit(guess, answer) {
+            return Math.abs(guess - answer) <= Math.abs(answer) * 0.1 + 1e-9;
+        }
+
+        function saveRemembered(question, guess) {
+            // Another account signed in halfway: this round isn't theirs
+            if (testState.rememberFor !== 'device' && testState.rememberFor !== rememberOwner()) return;
+            const state = rememberState(), key = String(question._key), before = state.q[key];
+            const step = before && before.a === question.answer ? before.s : 0;
+            state.q[key] = { t: rememberNow(), s: rememberHit(guess, question.answer) ? Math.min(3, step + 1) : 0, g: guess, a: question.answer };
+            saveRememberState(state);
+            if (currentUser) sendRemember({ q: { [key]: state.q[key] }, late: {} });
+        }
+
+        // Under the points: "First time: 40,000 · Now: 9,500", each in its score's colour. Nothing when the
+        // answer has changed since that first guess.
+        function showThenNow(question, guess, points) {
+            const el = document.getElementById('then-now');
+            const first = question && testState.rememberFirst && testState.rememberFirst[String(question._key)];
+            el.hidden = !first || !first.same;
+            el.innerHTML = '';
+            if (el.hidden) return;
+            const max = dailyQuestionMax(question.text);
+            const then = calculatePoints(first.g, question.answer, question.multiplier || 1, question.text);
+            const part = (label, g, p) => `<span>${label}: <b style="color: ${scoreColor(p / max)}">${shortNumber(g)}</b></span>`;
+            el.innerHTML = part('First time', first.g, then) + ' · ' + part('Now', guess, points);
+        }
+
+        function finishRemember() {
+            const answers = testState.answers, list = testState.shuffledQuestions, first = testState.rememberFirst || {};
+            testState.isActive = false;
+            testState.isRemember = false;
+            hideTestScreens();
+            dailyShown = null;
+            const results = document.getElementById('final-results');
+            results.classList.add('remember-results');
+            results.style.display = 'block';
+            ['daily-final', 'daily-final-after', 'daily-compare', 'final-buttons', 'daily-final-buttons'].forEach(id => { document.getElementById(id).style.display = 'none'; });
+            document.getElementById('final-title').textContent = 'Remember these?';
+
+            // Both totals over the same questions, scored the same way
+            let then = 0, now = 0, max = 0, skipped = 0;
+            const hits = answers.filter(a => rememberHit(a.userAnswer, a.correctAnswer)).length;
+            answers.forEach((a, i) => {
+                const f = first[String(a.key)];
+                if (!f || !f.same) { skipped++; return; }
+                then += calculatePoints(f.g, a.correctAnswer, list[i].multiplier || 1, a.question);
+                now += a.points;
+                max += dailyQuestionMax(a.question);
+            });
+            const num = (value, label, color) => `<div><div class="you-num"${color ? ` style="color: ${color}"` : ''}>${value}</div><div class="you-num-label">${label}</div></div>`;
+            const total = v => max ? Math.round(v).toLocaleString('en-US') : '–';
+            document.getElementById('remember-numbers').innerHTML =
+                num(total(then), 'First time', max ? scoreColor(then / max) : '') +
+                num(total(now), 'Now', max ? scoreColor(now / max) : '') +
+                num(`${hits} of ${answers.length}`, 'Remembered', scoreColor(hits / answers.length));
+            document.getElementById('score-breakdown').innerHTML = '<h3>Question Breakdown</h3>' + answers.map((a, i) => {
+                const f = first[String(a.key)];
+                return breakdownItemHtml(i, a.question, a.userAnswer, a.correctAnswer, a.points, a.key, f && f.same ? `First time ${shortNumber(f.g)}` : '');
+            }).join('');
+
+            // What's left: another round, or when the next ones come
+            const note = document.getElementById('remember-note'), more = document.getElementById('remember-more');
+            const changed = skipped ? `${skipped} not in the totals: the answer changed.` : '';
+            note.textContent = changed;
+            more.style.display = 'none';
+            rememberHistory().then(items => {
+                if (!results.classList.contains('remember-results')) return;
+                const due = items.length ? rememberDue(items).length : 0;
+                more.style.display = due ? '' : 'none';
+                note.textContent = [changed, !due && items.length ? rememberNextText(items) : ''].filter(Boolean).join(' ');
+            }).catch(() => {});
+            renderYouRemember();
+        }
+
+        // Records → You: "You remember 34 of 120", once a first round has been played
+        function renderYouRemember() {
+            const el = document.getElementById('you-remember');
+            if (recordsView !== 'you') return;
+            if (!accountReady || recordsAsKey() || !Object.keys(rememberState().q).length) { el.hidden = true; return; }
+            const owner = rememberOwner();
+            rememberHistory().then(items => {
+                if (owner !== rememberOwner() || recordsAsKey()) return;
+                const n = items.filter(item => item.row && item.row.s > 0 && item.row.a === item.q.answer).length;
+                el.hidden = items.length < REMEMBER_MIN;
+                el.innerHTML = `You remember <b>${n.toLocaleString('en-US')} of ${items.length.toLocaleString('en-US')}</b>`;
+                requestAnimationFrame(fitLeaderboard);
+            }).catch(() => {});
         }
 
         // ===== RENDERING =====
@@ -7573,6 +7951,7 @@ Population of Tokyo?, 13960000"></textarea>
                 : '<p class="you-summary">Play the daily quiz to see your scores here.</p>';
             if (youOpen && youOpen.type === 'day' && !done.includes(youOpen.id)) youOpen = null;
 
+            renderYouRemember();
             collectYourAnswers().then(answers => {
                 if (recordsView !== 'you') return;
                 youAnswers = answers;
@@ -7833,7 +8212,7 @@ Population of Tokyo?, 13960000"></textarea>
 
         async function showOnLeaderboard(view, score, n) {
             closeAccountModal();
-            if (testState.isActive && !testState.isDaily && !await confirmLeaveTest()) return;
+            if (testState.isActive && leavingLoses() && !await confirmLeaveTest()) return;
             if (testState.isActive) resetTest();
             switchTab('records');
             showRecordsView('board');
@@ -7864,7 +8243,7 @@ Population of Tokyo?, 13960000"></textarea>
         async function playDayFromRecords(date) {
             if (testState.isActive) {
                 // The board is beside the quiz on a laptop
-                if (!testState.isDaily && !await confirmLeaveTest()) return;
+                if (leavingLoses() && !await confirmLeaveTest()) return;
                 resetTest();
             }
             switchTab('test');
@@ -8826,10 +9205,15 @@ Population of Tokyo?, 13960000"></textarea>
             }
         });
 
-        // A daily keeps its answers and can be continued; a practice test asks first
+        // A daily keeps its answers and can be continued, "Remember these?" saves each one as it goes;
+        // a practice test asks first
+        function leavingLoses() {
+            return !testState.isDaily && !testState.isRemember;
+        }
+
         async function leaveQuiz() {
             if (testState.isDaily) { leaveDailyQuiz(); return; }
-            if (await confirmLeaveTest() && testState.isActive) resetTest();
+            if ((!leavingLoses() || await confirmLeaveTest()) && testState.isActive) resetTest();
         }
 
         function leaveDailyQuiz() {
@@ -8845,7 +9229,7 @@ Population of Tokyo?, 13960000"></textarea>
         function switchTab(tabName) {
             // Leaving a practice test asks first (in-site dialog); the tabs only change once the player says Leave.
             // A daily quiz keeps its progress and can be continued, so it just goes.
-            if (tabName !== 'test' && testState.isActive && !testState.isDaily) {
+            if (tabName !== 'test' && testState.isActive && leavingLoses()) {
                 confirmLeaveTest().then(leave => {
                     if (!leave || !testState.isActive) return;
                     resetTest();
@@ -8866,7 +9250,7 @@ Population of Tokyo?, 13960000"></textarea>
             if (tabName === 'records') { renderFriends(); requestAnimationFrame(fitLeaderboard); }
 
             // Leaving a daily quiz (a practice test was asked about above)
-            if (tabName !== 'test' && testState.isActive && testState.isDaily) {
+            if (tabName !== 'test' && testState.isActive) {
                 resetTest();
             }
 
@@ -8894,6 +9278,7 @@ Population of Tokyo?, 13960000"></textarea>
             document.getElementById('test-mode-selection').style.display = 'none';
 
             document.getElementById('test-intro').style.display = 'block';
+            renderRememberCard();
             const nameInput = document.getElementById('player-name');
             if (!nameInput.value) {
                 let lastName = '';
@@ -9112,7 +9497,7 @@ Population of Tokyo?, 13960000"></textarea>
             if (want.o) return;   // Forward to a closed panel: it stays closed
             if (navPanel()) navClosePanel();
             if (navSame(want, navNow())) return;
-            if (testState.isActive && !testState.isDaily && !(want.t === 'quiz' && want.p === 'practice')) {
+            if (testState.isActive && leavingLoses() && !(want.t === 'quiz' && want.p === 'practice')) {
                 leaveQuiz();   // asks first; the quiz stays until the player says Leave
                 return;
             }

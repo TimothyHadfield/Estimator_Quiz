@@ -229,3 +229,11 @@ _One entry per session, newest at the bottom, capped at 60 KB. Older entries are
 - **Verified how:** review-check 128/128 local + live, streak-check 110/110 live (old page: 39 of 65 of review-check fail); score-rules-check 59/59 (old rules: 17 of 58 fail), move-rules passes; all older checks rerun; every one of the 175 real facts shown at 393×659 and 1440×900 with Next on screen.
 - **Mistakes caught:** started a browser run with under 1 GB of memory free against the brief; stopped it, and ran everything after that through a script that waits for 3 GB.
 - **Open:** real back swipe on an iPhone; facts run out 2027-01-31.
+
+## 2026-12-29 · Share + invite, then "Remember these?" (builder, manager's brief)
+- **Asked:** "I was thinking about making some sort of feature or something with the estimator quiz that gives you questions that you've already seen before to see if you remember them or have retained anything." Shown the design plus two Share items: "do whatever you recommend." Why: over 80 days 32 had no players and half the names played once.
+- **Built:** 1becc23 Share under the squares, "Invite a friend" links, root forwarder keeps the query; then "Remember these?" with the rule `users/<uid>/remember` (deployed first). No question data, scores or facts touched.
+- **Decided (Claude):** the card sits under Start on the practice screen and starts at once; first and now are scored with today's answer and multiplier, and left out when the answer changed; practice answers given signed out go to the first account that signs in; late dailies (which carry no time) count from when they're first seen.
+- **Verified how:** invite-check 172 and remember-check 173 in both fonts at 320/375/393/1440 (old page: Share below the fold, 9 of 69); every database write recorded, only the remember list written; rules on the emulator 22 + 59 + move-rules; all older checks rerun; screenshots looked at.
+- **Mistakes caught:** two buttons spilled past the card at 320px although the check passed, seen only in the screenshot (the check now measures it); PowerShell 5.1 drops empty arguments, so a "Verdana" sweep had really run in Segoe.
+- **Open:** real iPhone share sheet and invite tap; three old 320px Verdana misfits (progress.md).

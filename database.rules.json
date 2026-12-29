@@ -362,6 +362,9 @@
                 "p": {
                   ".validate": true
                 },
+                "a": {
+                  ".validate": "newData.isNumber()"
+                },
                 "$other": {
                   ".validate": false
                 }
@@ -370,6 +373,36 @@
             "$other": {
               ".validate": false
             }
+          }
+        },
+        "remember": {
+          "q": {
+            "$q": {
+              ".validate": "$q.matches(/^[A-Za-z0-9_-]{1,40}$/) && newData.hasChildren(['t', 's', 'g', 'a']) && newData.child('t').isNumber() && newData.child('t').val() > 0 && newData.child('t').val() <= now + 86400000 && newData.child('s').isNumber() && newData.child('s').val() >= 0 && newData.child('s').val() <= 3",
+              "t": {
+                ".validate": true
+              },
+              "s": {
+                ".validate": true
+              },
+              "g": {
+                ".validate": "newData.isNumber() && newData.val() > -1000000000000000 && newData.val() < 1000000000000000"
+              },
+              "a": {
+                ".validate": "newData.isNumber()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "late": {
+            "$date": {
+              ".validate": "$date.matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) && newData.isNumber() && newData.val() > 0 && newData.val() <= now + 86400000"
+            }
+          },
+          "$other": {
+            ".validate": false
           }
         },
         "scoringSeen": {

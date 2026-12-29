@@ -198,6 +198,7 @@ async function run(browserType, opts, label) {
         for (const bad of ['u_nobodyByThisId', 'n_nobody at all', 'u_a/../../x', '<script>window.__pwned=1</script>', 'n_<img src=x onerror=alert(1)>', 'n_me@example.com', 'x_' + who.u, 'u_' + 'a'.repeat(80), '__proto__', 'n___proto__', 'u_constructor', '', 'n_a\u202eb']) {
             await page.goto(link(bad)); await page.waitForFunction(() => typeof dailyLateLoaded !== 'undefined' && dailyLateLoaded && dailyScoresLoaded && recordsLoaded && accountReady, null, { timeout: 40000 });
             await page.waitForTimeout(600);
+            await page.waitForFunction(() => !localStorage.getItem('estimatorQuizInvite'), null, { timeout: 5000 }).catch(() => {});   // looked at and dropped (a busy laptop takes longer)
             const r = await page.evaluate(() => ({ ask: document.getElementById('ask-dialog').classList.contains('show'), n: friends.length, left: localStorage.getItem('estimatorQuizInvite'), q: location.search, p: window.__pwned || 0 }));
             check(`${label}: bad link ${JSON.stringify(bad.slice(0, 30))} does nothing`, !r.ask && r.n === 0 && !r.left && r.q === '' && !r.p, JSON.stringify(r));
         }
