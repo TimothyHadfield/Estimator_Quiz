@@ -20,12 +20,12 @@
 // Then start a practice test, deploy again, and check the page does NOT reload while a question is shown;
 // going back home must then pick up the new build.
 import http from 'node:http';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { homedir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 
 const argv = process.argv.slice(2);
 const opt = (name, dflt) => { const i = argv.indexOf('--' + name); return i >= 0 && argv[i + 1] ? argv[i + 1] : dflt; };
@@ -107,6 +107,9 @@ const server = http.createServer((req, res) => {
     res.end(req.method === 'HEAD' ? undefined : body);
 });
 
+// The same files under a later date: another of GitHub's servers (seconds), or a push of notes (minutes)
+function sameFilesLater(seconds) { deploy.time = new Date(deploy.time.getTime() + seconds * 1000); }
+
 function newDeploy() {
     deploy.n++;
     deploy.time = new Date(deploy.time.getTime() + 120 * 1000);
@@ -123,10 +126,12 @@ if (SERVE_ONLY) {
 
     const results = [];
     const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  (' + detail + ')' : ''}`); };
-    const browser = await pw.webkit.launch({ headless: true });
+    // An on-disk profile, like a phone: WebKit's in-memory one keeps no HTTP cache, so the update check's
+    // fetch() couldn't see the copy that is running
+    const profile = mkdtempSync(join(tmpdir(), 'fresh-check-'));
+    const context = await pw.webkit.launchPersistentContext(profile, { ...pw.devices['iPhone 15'], viewport: { width: 393, height: 659 } });
     let wsWrites = 0, wsFrames = 0;
     try {
-        const context = await browser.newContext({ ...pw.devices['iPhone 15'], viewport: { width: 393, height: 659 } });
         // Log what each page load showed first (before any update check could reload it)
         await context.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
             try {
@@ -153,11 +158,29 @@ if (SERVE_ONLY) {
             return el ? el.textContent : '';
         }).catch(() => '');
 
+        const sameLoads = [];
         // 1. First visit: build 0 lands in the browser's cache
         await page.goto(url);
         await page.waitForSelector('.past-quizzes-btn');
         await page.waitForTimeout(1500);
         check('first load shows build 0', (await pastText()).trim() === 'Past quizzes', await pastText());
+
+        // 1b. The same build under a newer date must not reload the page (it did until 2026-12-30)
+        for (const seconds of [3, 300]) {
+            const own = url + '&later=' + seconds;
+            await page.goto(own);
+            await page.waitForTimeout(1500);
+            sameLoads.push((await loads()).length);
+            sameFilesLater(seconds);
+            await page.goto('about:blank');
+            const asked = hits.head;
+            await page.goto(own);
+            await page.waitForSelector('.past-quizzes-btn');
+            await page.waitForTimeout(4000);
+            const count = (await page.evaluate(() => JSON.parse(sessionStorage.getItem('freshCheckLoads') || '[]'))).length;
+            check(`same build dated ${seconds} s later: no reload`, count - sameLoads[sameLoads.length - 1] === 1 && hits.head > asked,
+                `page loads ${count}, checks ${hits.head - asked}`);
+        }
 
         // 2. Deploy build 1, open the page again: the browser serves its cached copy first
         newDeploy();
@@ -213,8 +236,9 @@ if (SERVE_ONLY) {
         check('database writes were stubbed (none sent)', wsWrites === 0 && wsFrames > 0, `stubbed calls ${writes}, write frames on the socket ${wsWrites} of ${wsFrames} sent`);
         check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
     } finally {
-        await browser.close();
+        await context.close();
         server.close();
+        try { rmSync(profile, { recursive: true, force: true }); } catch { /* a locked temp folder is harmless */ }
     }
     const failed = results.filter(r => !r.ok).length;
     console.log(failed ? `\n${failed} of ${results.length} checks FAILED` : `\nAll ${results.length} checks passed`);

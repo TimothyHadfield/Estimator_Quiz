@@ -4082,6 +4082,23 @@ Population of Tokyo?, 13960000"></textarea>
                 fetch(pageUrl(), { cache: 'reload' }).then(() => location.reload(), () => {});
             }
 
+            // A newer date is only a hint: GitHub's servers stamp one deploy a few seconds apart. So the live files
+            // are compared with the copies this page runs (still in the browser's cache). A cached page dated over a
+            // minute after this one = its own copy is gone, and the date alone decides, as it used to; facts.json
+            // dated later was simply fetched later (at the first quiz), so it's current already.
+            let sameUntil = pageTime;   // newest date whose files proved the same
+            const visit = performance.getEntriesByType('navigation')[0];
+            const openedAt = visit && visit.name ? visit.name.split('#')[0] : pageUrl();   // with an invite's ?friend=
+            function reallyNew(liveTime) {
+                const dated = r => Date.parse(r.headers.get('Last-Modified') || '');
+                return Promise.all([openedAt, 'facts.json'].map(url => Promise.all(['force-cache', 'no-store'].map(cache => fetch(url, { cache })))
+                    .then(([ours, live]) => {
+                        if (!ours.ok || !live.ok || !(dated(live) > liveTime - 60000)) throw 0;   // not everywhere yet: ask again next time
+                        if (dated(ours) > sameUntil + 60000) return url === openedAt;
+                        return Promise.all([ours.text(), live.text()]).then(([a, b]) => a !== b);
+                    }))).then(changed => changed.includes(true) || (sameUntil = liveTime, false));
+            }
+
             function check() {
                 if (Date.now() - lastCheck < THROTTLE_MS || !isFinite(pageTime)) return;
                 lastCheck = Date.now();
@@ -4089,8 +4106,12 @@ Population of Tokyo?, 13960000"></textarea>
                     const live = response.ok && response.headers.get('Last-Modified');
                     const liveTime = live ? Date.parse(live) : NaN;
                     if (!isFinite(liveTime) || liveTime <= pageTime) return;
-                    if (resting()) reloadFor(live);
-                    else waiting = live;
+                    if (liveTime <= sameUntil) return;
+                    return reallyNew(liveTime).then(yes => {
+                        if (!yes) return;
+                        if (resting()) reloadFor(live);
+                        else waiting = live;
+                    });
                 }).catch(() => {});
             }
 
