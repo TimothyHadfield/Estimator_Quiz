@@ -237,3 +237,9 @@ _One entry per session, newest at the bottom, capped at 60 KB. Older entries are
 - **Verified how:** invite-check 172 and remember-check 173 in both fonts at 320/375/393/1440 (old page: Share below the fold, 9 of 69); every database write recorded, only the remember list written; rules on the emulator 22 + 59 + move-rules; all older checks rerun; screenshots looked at.
 - **Mistakes caught:** two buttons spilled past the card at 320px although the check passed, seen only in the screenshot (the check now measures it); PowerShell 5.1 drops empty arguments, so a "Verdana" sweep had really run in Segoe.
 - **Open:** real iPhone share sheet and invite tap; three old 320px Verdana misfits (progress.md).
+
+## 2026-12-30 · New-user fixes (builder, manager's brief)
+- **Asked:** fix the bugs a new-user test found: 0 or a lone "." locks in without the misclick question; the owner's page shows when Firebase files can't load.
+- **Found:** the misclick question skipped 0 on purpose (12-17); the pad turns "." into "0.", which reads as 0. The HTML marked the owner's Questions tab as the open one, and only the script (which never ran) switched it.
+- **Decided (Claude):** 0 is asked about only when the answer is 1 or more and not a percentage; a "." is refused with the existing line. Scoring, scores and data untouched.
+- **Verified how:** newuser-check 26 (old page 5 of 7 failed), every other browser check rerun, screenshots at 393 and 1440.

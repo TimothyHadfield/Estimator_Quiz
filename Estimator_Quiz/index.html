@@ -3393,7 +3393,7 @@
         </div>
 
         <!-- Questions Tab -->
-        <div id="questions-tab" class="tab-content active">
+        <div id="questions-tab" class="tab-content">
             <!-- OPERATOR: Questions | Daily schedule switch (the schedule view hides the questions list) -->
             <div class="records-switch op-q-switch" role="tablist">
                 <button class="active" id="op-q-switch-list" onclick="showOpQuestionsView('list')">Questions</button>
@@ -3607,7 +3607,7 @@ Population of Tokyo?, 13960000"></textarea>
         </div>
 
         <!-- Test Tab -->
-        <div id="test-tab" class="tab-content">
+        <div id="test-tab" class="tab-content active">
             <!-- Test Mode Selection -->
             <div class="test-mode-selection" id="test-mode-selection">
                 <div class="daily-card" id="daily-card" onclick="openDaily()">
@@ -3989,6 +3989,30 @@ Population of Tokyo?, 13960000"></textarea>
             </div>
         </div>
     </div>
+
+    <!-- Google's Firebase files didn't load (blocked or dropped): nothing below can run, so say so on
+         the home screen and let any tap repeat it, instead of buttons that do nothing -->
+    <script>
+        if (!window.firebase || !firebase.database || !firebase.auth) {
+            const NO_FIREBASE = "Can't load the quiz. Check your connection.";
+            const note = document.getElementById('home-note');
+            const again = document.getElementById('home-note-action');
+            document.getElementById('home-note-text').textContent = NO_FIREBASE;
+            again.textContent = 'Try again';
+            note.querySelector('.home-note-close').hidden = true;
+            note.hidden = false;
+            document.addEventListener('click', e => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (again.contains(e.target)) { location.reload(); return; }
+                if (!e.target.closest('button, .daily-card, .test-mode-option')) return;
+                const box = document.getElementById('notification');
+                box.textContent = NO_FIREBASE;
+                box.className = 'notification error show';
+                setTimeout(() => box.classList.remove('show'), 3000);
+            }, true);
+        }
+    </script>
 
     <script>
         // ===== FIREBASE CONFIGURATION =====
@@ -6302,7 +6326,8 @@ Population of Tokyo?, 13960000"></textarea>
             const answerInput = document.getElementById('test-answer');
             const userAnswer = parseFloat(answerInput.value.replace(/,/g, ''));
 
-            if (!isFinite(userAnswer)) {
+            // The number pad turns a lone "." into "0.", which isn't a number yet either
+            if (!isFinite(userAnswer) || /^-?0?\.$/.test(answerInput.value.trim())) {
                 showNotification('Please enter a number', 'error');
                 return;
             }
@@ -6452,6 +6477,9 @@ Population of Tokyo?, 13960000"></textarea>
 
         function looksLikeMisclick(guess, answer, B, questionText = '') {
             if (dailyQuestionMax(questionText) !== 1000) return false;   // percentage questions score differently
+            // 0 always scores 0 here, so it's asked about too, except where 0 is a fair guess: an answer
+            // under 1, or one below zero (a temperature)
+            if (guess === 0) return isFinite(answer) && answer >= 1;
             if (!guess || !answer || !isFinite(guess) || !isFinite(answer) || (guess > 0) !== (answer > 0)) return false;
             const off = Math.abs(Math.log(guess / answer));
             return off >= Math.log(MISCLICK_MIN_RATIO) && off >= MISCLICK_MIN_B * (B || 1);

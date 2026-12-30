@@ -70,7 +70,8 @@ if (mcSrc) {
     check('50x off → not held (under 100x)', !f(5e7, 1e6, 1, 'q'));
     check('500x off but B 3 (needs 3B = 9 on ln scale) → not held', !f(5e8, 1e6, 3, 'q'));
     check('2x off → not held', !f(2e6, 1e6, 1, 'q'));
-    check('0 → not held (scores 0 as before)', !f(0, 1e6, 1, 'q'));
+    check('0 → held (2026-12-30: one stray tap cost a daily question)', f(0, 1e6, 1, 'q') && f(0, 12, 3, 'q'));
+    check('0 where 0 is a fair guess → not held', !f(0, 0, 1, 'q') && !f(0, 0.4, 1, 'q') && !f(0, -40, 1, 'q') && !f(0, 1, 1, 'What percentage of x'));
     check('percentage question → not held', !f(1000, 1, 1, 'What percentage of x'));
 }
 
