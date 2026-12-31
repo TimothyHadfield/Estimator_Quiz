@@ -7,7 +7,7 @@ _Last updated 2026-12-31: code review fixes; before them three new-user fixes, S
 3. Skim the last 3 entries of `chat.md`.
 
 ## Goal right now
-**2026-12-31 · CODE REVIEW FIXES (page and rules).** All ten findings of the manager's review (`manager-data/code-review-2026-12-31/estimator.md`) failed a test on the old page or rules first; none dropped.
+**2026-12-31 · CODE REVIEW FIXES — LIVE (page 91460e6, rules deployed 05:09, read back equal; old rules: 626af3c).** All ten findings of the manager's review (`manager-data/code-review-2026-12-31/estimator.md`) failed a test on the old page or rules first; none dropped.
 - **Page:** Past quizzes leaves the year off for days under 335 days old, so "Dec. 30" stays in January. A practice test finished offline waits in `estimatorQuizPracticeUnsent` = [{key, uid?, record?, test?}] and is sent under one key (`sendPracticePart`, `resendPractice`), never twice. A refused daily counts as saved only if its row is there, else `unsent` stays. All-time and operator Players count one best row per name and day (`bestPerDay`). `records` keeps every row; only the unfiltered practice board stops at 100. No false "Could not save" from `trueAverage`. You leaves out another account's answers (`u || c`).
 - **Gone:** `backfillBoardAnswers`, `dailyNumber`, `getQuestionAverage`, the `categories` listener.
 - **Rules:** a day's score in `users/<uid>/daily` can't be replaced by another score (the CLI and so `tools/rescore.cjs` bypass this); a practice record is at most 1,000 × questions; rows without `g` can't be changed (one such row left, 2026-10-10).

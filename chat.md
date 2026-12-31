@@ -241,4 +241,5 @@ _One entry per session, newest at the bottom, capped at 60 KB. Older entries are
 - **Asked:** Tim: "I want to change and improve things specifically, a code review would be good, but also something where it would actually be improved in some way aswell". Fix the review's findings, each with a test seen failing first.
 - **Found:** all ten real. The review's download saving doesn't hold for players who open practice or You (progress.md).
 - **Decided (Claude):** the year comes back on a label after 335 days; a practice test the rules truly refuse still shows "Could not save" once and isn't retried; "show on leaderboard" stretches the practice board past 100 down to your test.
-- **Mistakes caught:** two of the new checks were wrong at first (the page wasn't loaded yet on a busy laptop; a "same row again" had a new date).
+- **Mistakes caught:** two of the new checks were wrong at first (the page wasn't loaded yet on a busy laptop; a "same row again" had a new date). friends-check failed 2 on the old page too: it picked a live day after its own pinned date; fixed.
+- **Verified:** fixes 39, rules on the emulator 79, dec 37, remember 173, resume 57, late 62, daily 13, friends 97, records-ux 31, screenshots at 393 and 1440 with the date 2027-01-01; live page = commit, live rules = repo.
