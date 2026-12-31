@@ -151,7 +151,7 @@ async function run(browserType, opts, label, phone) {
     await part('add/remove a friend', async () => {
     await page.evaluate(() => {
         switchTab('records'); showRecordsView('board'); setLeaderboardMode('day');
-        const d = Object.keys(dailyScoresAll).filter(k => /^\d{4}-/.test(k) && Object.keys(dailyScoresAll[k] || {}).length >= 2).sort().pop();
+        const d = Object.keys(dailyScoresAll).filter(k => /^\d{4}-/.test(k) && k < dailyToday() && Object.keys(dailyScoresAll[k] || {}).length >= 2).sort().pop();
         setLeaderboardView(d); renderRecords();
     });
     await tap('#leaderboard .leaderboard-item.tappable:not(.mine)');
