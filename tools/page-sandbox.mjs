@@ -229,6 +229,8 @@ export async function openPage({ app, db, local = {}, user = null, storage = nul
     vm.createContext(ctx);
     vm.runInContext(code, ctx, { filename: 'index.html' });
     (handlers.DOMContentLoaded || []).forEach(fn => fn());
+    // Ready once the first data is in (a busy laptop can take a while)
+    for (let i = 0; i < 300 && !page.run('questions.length > 0 && accountReady && dailyScoresLoaded && recordsLoaded'); i++) await tick(10);
     await tick(wait);
     return page;
 }

@@ -4132,7 +4132,6 @@ Population of Tokyo?, 13960000"></textarea>
         // ===== DATA STRUCTURES =====
 
         let questions = [];
-        let categories = [];
         let records = [];
         let selectedCategory = ''; // Currently selected category for adding questions
         let editingQuestionId = null;
@@ -4359,6 +4358,7 @@ Population of Tokyo?, 13960000"></textarea>
             renderRecords();
             syncSigninWarning();
             resendDailyScores();
+            resendPractice();
         }
 
         function openAccountModal() {
@@ -4547,12 +4547,63 @@ Population of Tokyo?, 13960000"></textarea>
             auth.signOut().then(() => showNotification('Signed out', 'info'));
         }
 
-        // Save a finished normal test to the signed-in player's account
-        function saveTestToAccount(mode, score, n, category, answers) {
-            if (!currentUser) return;
-            const test = { mode, score, n, category: String(category || 'all'), date: Date.now() };
-            if (answers) test.answers = answers;
-            dbWrite(database.ref('users/' + currentUser.uid + '/tests').push(test));
+        // ----- A finished practice test: its public record and, signed in, its copy in the account -----
+        // Both wait on this device until the database has them, so a test finished without a connection
+        // goes up on a later visit. They are sent under one key made when the test ended, so sending
+        // again can never make a second row. [{key, uid?, record?, test?}]: a part that's in is dropped
+        const PRACTICE_UNSENT_KEY = 'estimatorQuizPracticeUnsent';
+        const practiceSending = {};
+
+        function practiceUnsent() {
+            try {
+                const list = JSON.parse(localStorage.getItem(PRACTICE_UNSENT_KEY));
+                return Array.isArray(list) ? list.filter(item => item && item.key) : [];
+            } catch (e) { return []; }
+        }
+
+        function savePracticeUnsent(list) {
+            try {
+                if (list.length) localStorage.setItem(PRACTICE_UNSENT_KEY, JSON.stringify(list));
+                else localStorage.removeItem(PRACTICE_UNSENT_KEY);
+            } catch (e) {}
+        }
+
+        function practicePartDone(key, part) {
+            const list = practiceUnsent();
+            list.forEach(item => { if (item.key === key) delete item[part]; });
+            savePracticeUnsent(list.filter(item => item.record || item.test));
+        }
+
+        // part = 'record' or 'test'
+        function sendPracticePart(item, part) {
+            const id = item.key + '|' + part;
+            if (!item[part] || practiceSending[id]) return;
+            practiceSending[id] = true;
+            const done = () => { delete practiceSending[id]; practicePartDone(item.key, part); };
+            const later = () => setTimeout(() => { delete practiceSending[id]; }, SEND_AGAIN_MS);
+            const ref = database.ref(part === 'record' ? 'records/' + item.key : 'users/' + item.uid + '/tests/' + item.key);
+            ref.set(item[part]).then(done, err => {
+                console.error('Practice test not saved:', err);
+                ref.once('value').then(snap => {
+                    if (snap.exists()) { done(); return; }   // it was there already
+                    if (item.uid && !(currentUser && currentUser.uid === item.uid)) { later(); return; }   // signed out meanwhile
+                    done();
+                    showNotification('Could not save (permission denied)', 'error');
+                }).catch(later);
+            });
+        }
+
+        function resendPractice() {
+            if (!recordsLoaded || !accountReady) return;
+            practiceUnsent().forEach(item => {
+                if (item.uid && !(currentUser && currentUser.uid === item.uid)) return;   // another account's: waits for it
+                const there = { record: records.some(r => r._key === item.key), test: !!((accountData && accountData.tests) || {})[item.key] };
+                ['record', 'test'].forEach(part => {
+                    if (!item[part] || practiceSending[item.key + '|' + part]) return;
+                    if (there[part]) practicePartDone(item.key, part);   // it did arrive
+                    else sendPracticePart(item, part);
+                });
+            });
         }
 
         // ===== RESCORING AFTER A SCORING CHANGE =====
@@ -4616,28 +4667,7 @@ Population of Tokyo?, 13960000"></textarea>
                     if (before !== null && after !== null) showScoreNotice(before, after);
                 });
             }).catch(err => console.warn('Scoring check failed:', err))
-              .finally(() => { scoringCheckRunning = false; backfillBoardAnswers(); });
-        }
-
-        // Leaderboard rows saved before 2026-10-14 have no answers. This device still has its
-        // own, so it adds them (and the current score) to its rows once. The rules only allow
-        // this on a row that has no answers yet, with the same name.
-        const ANSWERS_BACKFILLED_KEY = 'estimatorQuizAnswersBackfilled';
-        function backfillBoardAnswers() {
-            try { if (localStorage.getItem(ANSWERS_BACKFILLED_KEY)) return; } catch (e) { return; }
-            const dates = Object.keys(dailyLocal).filter(date => {
-                const e = dailyLocal[date];
-                return e && e.done && !e.late && e.id && e.guesses && e.pts && e.guesses.length === 5 && e.pts.length === 5;
-            });
-            Promise.all(dates.map(date => {
-                const e = dailyLocal[date];
-                const ref = database.ref('dailyScores/' + date + '/' + e.id);
-                return ref.once('value').then(snap => {
-                    const row = snap.val();
-                    if (!row || row.g) return;
-                    return ref.update({ g: e.guesses, pts: e.pts, score: e.score });
-                }).catch(err => console.warn('Answers not added to the board:', err));
-            })).then(() => { try { localStorage.setItem(ANSWERS_BACKFILLED_KEY, '1'); } catch (e) {} });
+              .finally(() => { scoringCheckRunning = false; });
         }
 
         // ===== DAILY QUIZ =====
@@ -4717,10 +4747,6 @@ Population of Tokyo?, 13960000"></textarea>
         function dailyDayIndex(date) {
             const [y, m, d] = date.split('-').map(Number);
             return Math.round(Date.UTC(y, m - 1, d) / 86400000);
-        }
-
-        function dailyNumber(date) {
-            return dailyDayIndex(date) - dailyDayIndex(DAILY_FIRST_DAY) + 1;
         }
 
         // How a daily quiz is named everywhere: "2026-10-09" -> "Oct. 9, 2026"
@@ -5261,7 +5287,10 @@ Population of Tokyo?, 13960000"></textarea>
             if (!entry.late) sendDailyScore(date);
             else sendLateScore(date);
             if (currentUser) {
-                dbWrite(database.ref('users/' + currentUser.uid + '/daily/' + date).set(dailyAccountRecord(entry)));
+                // Refused when another device finished this day first: the account's score stands, and the
+                // account listener copies it to this device, so there's nothing to tell the player
+                database.ref('users/' + currentUser.uid + '/daily/' + date).set(dailyAccountRecord(entry))
+                    .catch(err => console.warn('Daily not saved to the account:', err));
                 removeDailyPartial(date);
             }
         }
@@ -5274,6 +5303,7 @@ Population of Tokyo?, 13960000"></textarea>
 
         // Marked unsent on this device until the database has it, so a score finished without a
         // connection goes up on a later visit instead of being lost
+        const SEND_AGAIN_MS = 60000;
         const dailySending = {};
         function sendDailyScore(date) {
             const entry = dailyLocal[date];
@@ -5284,10 +5314,15 @@ Population of Tokyo?, 13960000"></textarea>
                 const now = dailyLocal[date];
                 if (now && now.unsent) { delete now.unsent; saveDailyLocal(); }
             };
-            database.ref('dailyScores/' + date + '/' + entry.id).set({ name: entry.name, score: entry.score, pts: entry.pts, g: entry.guesses })
+            // Not saved and not there either (say, a device clock a day ahead): stays marked for a later
+            // visit, until the board closes. The pause keeps a live update from retrying in a loop
+            const later = () => setTimeout(() => { delete dailySending[date]; }, SEND_AGAIN_MS);
+            const ref = database.ref('dailyScores/' + date + '/' + entry.id);
+            ref.set({ name: entry.name, score: entry.score, pts: entry.pts, g: entry.guesses })
                 .then(settled, err => {
                     console.warn('Daily score not saved:', err);
-                    settled();   // refused by the rules: the player already has a row
+                    // Usually refused because the player already has a row
+                    ref.once('value').then(snap => { if (snap.exists()) settled(); else later(); }).catch(later);
                 });
         }
 
@@ -6576,7 +6611,6 @@ Population of Tokyo?, 13960000"></textarea>
             }
             if (testState.isRemember) { finishRemember(); return; }
             testState.isActive = false;
-            clearPracticeNow();
 
             const newRecord = {
                 id: Date.now().toString(),
@@ -6592,11 +6626,18 @@ Population of Tokyo?, 13960000"></textarea>
             newRecord.answers = testState.answers.map(a => ({ k: String(a.key), g: a.userAnswer, p: a.points }));
             records.push(newRecord);
             records.sort((a, b) => b.score - a.score); // Higher score is better
-            records = records.slice(0, 100);
-            dbWrite(database.ref('records').push(newRecord));
-            // (the account's copy also keeps the answer of the day, so a later correction can be told apart)
-            saveTestToAccount('estimation', newRecord.score, newRecord.questionsAnswered, 'all',
-                testState.answers.map(a => ({ k: String(a.key), g: a.userAnswer, p: a.points, a: Number(a.correctAnswer) })));
+            const finished = { key: database.ref('records').push().key, record: Object.assign({}, newRecord) };
+            if (currentUser) {
+                finished.uid = currentUser.uid;
+                // (the account's copy also keeps the answer of the day, so a later correction can be told apart)
+                finished.test = { mode: 'estimation', score: newRecord.score, n: newRecord.questionsAnswered, category: 'all', date: Date.now(),
+                    answers: testState.answers.map(a => ({ k: String(a.key), g: a.userAnswer, p: a.points, a: Number(a.correctAnswer) })) };
+            }
+            // Kept as "to send" before the test in progress is let go, so it's never in neither place
+            savePracticeUnsent(practiceUnsent().concat(finished));
+            clearPracticeNow();
+            sendPracticePart(finished, 'record');
+            sendPracticePart(finished, 'test');
             addToPracticeLog(testState.answers);
 
             hideTestScreens();
@@ -7889,7 +7930,8 @@ Population of Tokyo?, 13960000"></textarea>
                     seen.add(`${a.k}|${a.g}`);
                     answers.push(practiceAnswer(a));
                 }));
-                (as ? [] : loadPracticeLog()).filter(a => !a.u || (currentUser && a.u === currentUser.uid)).forEach(a => { if (!seen.has(`${a.k}|${a.g}`)) answers.push(practiceAnswer(a)); });
+                // (u or c = the account an answer belongs to, so two accounts on one device stay apart)
+                (as ? [] : loadPracticeLog()).filter(a => !(a.u || a.c) || (currentUser && (a.u || a.c) === currentUser.uid)).forEach(a => { if (!seen.has(`${a.k}|${a.g}`)) answers.push(practiceAnswer(a)); });
                 return answers.filter(a => a && isFinite(a.p));
             });
         }
@@ -8178,6 +8220,14 @@ Population of Tokyo?, 13960000"></textarea>
                 return s + score;
             }, 0);
             return total / days.length;
+        }
+
+        // Without an account, the same name played on two devices has two rows on a day: it's one day, the
+        // best score (as in You and compare)
+        function bestPerDay(entries) {
+            const best = {};
+            entries.forEach(e => { if (!best[e.date] || e.score > best[e.date].score) best[e.date] = e; });
+            return Object.values(best);
         }
 
         function leaderboardRows(rows, emptyTitle, emptyText) {
@@ -8586,6 +8636,7 @@ Population of Tokyo?, 13960000"></textarea>
                 });
                 // Only regulars (Tim 2026-12-17: "only put users on there that have done over 10 daily quizes");
                 // the Friends filter shows you and your friends however many days they've played
+                Object.values(players).forEach(p => { p.entries = bestPerDay(p.entries); });
                 const onlyFriends = boardFriendsOnly;
                 const rows = Object.entries(players)
                     .filter(([key, p]) => onlyFriends ? (p.mine || isFriend(key)) : p.entries.length >= ALLTIME_MIN_DAYS)
@@ -8639,7 +8690,7 @@ Population of Tokyo?, 13960000"></textarea>
                 return;
             }
 
-            show(leaderboardRows(filteredRecords.map(record => ({
+            const rows = filteredRecords.map(record => ({
                 name: record.name,
                 score: record.score,
                 max: record.questionsAnswered * 1000,
@@ -8648,7 +8699,10 @@ Population of Tokyo?, 13960000"></textarea>
                 key: recordKey(record),
                 mine: as ? recordKey(record) === as : !!(currentUser && record.uid === currentUser.uid),
                 detail: { answers: record.answers ? listFromSnapshot(record.answers) : null }
-            })), '', ''));
+            }));
+            // Everyone's board shows the top 100, or as far down as the test you asked to see on it
+            const shown = boardFriendsOnly ? rows.length : Math.max(100, leaderboardFocusIndex(rows) + 1);
+            show(leaderboardRows(rows.slice(0, shown), '', ''));
         }
 
         // ===== FRIENDS =====
@@ -9203,11 +9257,6 @@ Population of Tokyo?, 13960000"></textarea>
         function getTrueAverage() {
             if (trueAverageData.totalAnswers === 0) return 500; // Default if no data
             return trueAverageData.totalPoints / trueAverageData.totalAnswers;
-        }
-
-        function getQuestionAverage(question) {
-            if (!question.avgCount || question.avgCount === 0) return null;
-            return question.avgPoints / question.avgCount;
         }
 
         function updateQuestionMultiplier(questionId, newMultiplier) {
@@ -9893,7 +9942,7 @@ Population of Tokyo?, 13960000"></textarea>
         // (dailyScores + records; never users/). Accounts group by uid (u_<uid>), name-only
         // players by name. Tap a player for their days (with that day's stored question copies)
         // and practice tests.
-        let playersAllRecords = null;   // every records row (the live listener keeps only the top 100)
+        let playersAllRecords = null;   // every records row, as read when the list was opened
         let playersLoading = false;
         const playersOpen = new Set();
 
@@ -9927,7 +9976,10 @@ Population of Tokyo?, 13960000"></textarea>
             });
             return [...players.values()].map(p => {
                 const scores = p.days.map(d => d.row.score);
-                p.avg = dailyAverageAdjusted(p.days.map(d => ({ date: d.date, score: d.row.score, pts: d.row.pts || null })));
+                // (p.days keeps every row: moving a player moves them all)
+                const played = bestPerDay(p.days.map(d => ({ date: d.date, score: d.row.score, pts: d.row.pts || null })));
+                p.dayCount = played.length;
+                p.avg = dailyAverageAdjusted(played);
                 p.best = scores.length ? Math.max(...scores) : null;
                 return p;
             }).sort((a, b) => (b.last > a.last ? 1 : b.last < a.last ? -1 : b.days.length - a.days.length));
@@ -9956,7 +10008,7 @@ Population of Tokyo?, 13960000"></textarea>
                             <span class="player-name">${escapeHtml(p.name || '?')}</span>
                             <span class="player-avg"${p.avg === null ? '' : ` style="color: ${scoreColor(p.avg / 5000)}"`}>${p.avg === null ? '–' : Math.round(p.avg).toLocaleString('en-US')}</span>
                         </div>
-                        <div class="player-meta">${p.id.startsWith('u_') ? 'Account' : 'No account'} · ${p.days.length} dail${p.days.length === 1 ? 'y' : 'ies'}${p.best === null ? '' : ` · best ${Math.round(p.best).toLocaleString('en-US')}`} · ${p.tests.length} practice · ${short(p.last)}</div>
+                        <div class="player-meta">${p.id.startsWith('u_') ? 'Account' : 'No account'} · ${p.dayCount} dail${p.dayCount === 1 ? 'y' : 'ies'}${p.best === null ? '' : ` · best ${Math.round(p.best).toLocaleString('en-US')}`} · ${p.tests.length} practice · ${short(p.last)}</div>
                     </div>
                     <div class="player-detail">${playersOpen.has(p.id) ? playerDetailHtml(p) : ''}</div>
                 </li>`).join('') : '<li class="player-note">No players</li>';
@@ -10152,15 +10204,16 @@ Population of Tokyo?, 13960000"></textarea>
             return database.ref('questions').push().key;
         }
 
-        // Add one answer to the shared average atomically
+        // Add one answer to the shared average atomically. Quietly: coming back to the app reconnects,
+        // which cancels an unconfirmed one, and only the operator ever sees this number
         function recordTrueAverage(points) {
-            dbWrite(database.ref('trueAverage').transaction(current => {
+            database.ref('trueAverage').transaction(current => {
                 const cur = current || { totalPoints: 0, totalAnswers: 0 };
                 return {
                     totalPoints: (cur.totalPoints || 0) + points,
                     totalAnswers: (cur.totalAnswers || 0) + 1
                 };
-            }));
+            }).catch(err => console.warn('Average not updated:', err));
         }
 
         // Firebase returns lists as arrays or keyed objects (with gaps as null)
@@ -10223,12 +10276,6 @@ Population of Tokyo?, 13960000"></textarea>
             preloadDaily().catch(err => console.warn('Daily not preloaded:', err)).then(listenQuestions);
             setTimeout(listenQuestions, 2500);
 
-            // Listen for categories changes
-            database.ref('categories').on('value', (snapshot) => {
-                const data = snapshot.val();
-                categories = data ? Object.values(data).filter(Boolean) : [];
-            });
-
             // Daily quiz scores for every day (the leaderboard's day and all-time average views)
             database.ref('dailyScores').on('value', (snapshot) => {
                 dailyScoresAll = snapshot.val() || {};
@@ -10259,7 +10306,7 @@ Population of Tokyo?, 13960000"></textarea>
                     if (!r.categoryKey) r.categoryKey = r.categories.sort().join('|');
                 });
                 records.sort((a, b) => b.score - a.score); // Higher score is better
-                records = records.slice(0, 100);
+                resendPractice();
                 spreadAccountName();
                 renderRecords();
             });

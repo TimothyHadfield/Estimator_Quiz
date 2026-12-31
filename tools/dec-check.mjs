@@ -79,7 +79,7 @@ try {
             && testState.shuffledQuestions[1].text === q && Math.abs(testState.totalScore - testState.answers[0].points) < 1e-9, q2));
         if (await p.evaluate(() => testState.isActive)) {
             for (let i = 1; i < 5; i++) { await put(p, 500); await p.evaluate(() => nextQuestion()); }
-            check('finishing clears the saved test and records it once', await p.evaluate(() => !localStorage.estimatorQuizPracticeNow && window.__writes.list.filter(w => /^push \/records/.test(w)).length === 1));
+            check('finishing clears the saved test and records it once', await p.evaluate(() => !localStorage.estimatorQuizPracticeNow && window.__writes.list.filter(w => /^set \/records\//.test(w)).length === 1));
         }
         await p.evaluate(() => {
             const pool = questions.filter(q => q.pool !== 'daily');
