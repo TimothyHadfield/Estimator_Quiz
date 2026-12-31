@@ -2,9 +2,10 @@
 //   - question stats (avgPoints / avgCount / multiplier): players can only change practice questions;
 //   - a new board row needs all 5 guesses and points, a score that is their sum, and a day around today:
 //     from 14 h before the day starts in UTC (it has begun in UTC+14) to 7 days after it has ended everywhere;
-//   - every write the app makes still works: stats, daily scores (signed in or not, sent late), name changes and
-//     answers added to old rows, late plays, records, guesses, the owner's moves and edits.
-// The app published before this change makes the same writes, so this covers a phone with an old copy too.
+//   - (2026-12-31) a day's score in an account can't be replaced by another one, a practice record is at most 1,000
+//     a question, and an old row without answers stays as it is (renames aside);
+//   - every write the app makes still works: stats, daily scores (signed in or not, sent late), name changes,
+//     late plays, records, guesses, the owner's moves and edits.
 //   firebase emulators:start --only database --project demo-estimator
 //   node tools/score-rules-check.mjs [rules-file]   (default: database.rules.json; an old copy must fail)
 import { readFileSync } from 'node:fs';
@@ -50,7 +51,7 @@ await req('PUT', '', {
     questions: { 10: q('practice'), 11: q('practice', { avgPoints: 2000, avgCount: 4 }), 12: q('daily'), 13: q('daily', { avgPoints: 2000, avgCount: 4 }),
         14: q('practice'), 15: { text: 'No stats yet?', answer: 5, multiplier: 1, pool: 'practice' } },
     dailyScores: {
-        '2026-10-09': { u_p1: { name: 'Old name', score: 2700 }, '-old': { name: 'Varden', score: 2700 } },
+        '2026-10-09': { u_p1: { name: 'Old name', score: 2700 }, '-old': { name: 'Varden', score: 2700 }, '-old2': { name: 'Dee', score: 2700 } },
         '2026-10-14': { u_p1: row({ name: 'Old name' }), '-anon': row() },
     },
     dailyLate: { '2026-10-15': { u_p1: row({ name: 'Old name' }) } },
@@ -114,8 +115,10 @@ await yes('account renames an old row without answers', 'PUT', 'dailyScores/2026
 await yes('account renames an old row with answers', 'PUT', 'dailyScores/2026-10-14/u_p1/name', 'New name', P1);
 await yes('account renames today\'s row', 'PUT', `dailyScores/${today}/u_p1/name`, 'New name', P1);
 await no('renaming someone else\'s row', 'PUT', 'dailyScores/2026-10-14/-anon/name', 'Hacked', P1);
-await yes('a device adds its answers to its old row', 'PATCH', 'dailyScores/2026-10-09/-old', { g: G, pts: five, score: 2751.6 }, NOBODY);
-await yes('an account adds its answers to its old row', 'PATCH', 'dailyScores/2026-10-09/u_p1', { g: G, pts: five, score: 2751.6 }, P1);
+// (until 2026-12-31 a row without answers could be filled in, and its score moved, by anyone)
+await no('answers on an old row, signed out', 'PATCH', 'dailyScores/2026-10-09/-old', { g: G, pts: five, score: 2751.6 }, NOBODY);
+await no('an old row up by 900 with matching points', 'PATCH', 'dailyScores/2026-10-09/-old2', { g: G, pts: [1000, 1000, 1000, 600, 0], score: 3600 }, NOBODY);
+await no('an account changing its old row\'s score', 'PATCH', 'dailyScores/2026-10-09/u_p1', { g: G, pts: five, score: 2751.6 }, P1);
 await no('changing a score', 'PATCH', 'dailyScores/2026-10-14/-anon', { score: 5000 }, NOBODY);
 await no('a player deleting a row', 'DELETE', 'dailyScores/2026-10-14/-anon', undefined, P1);
 
@@ -123,10 +126,34 @@ await no('a player deleting a row', 'DELETE', 'dailyScores/2026-10-14/-anon', un
 await yes('a past day played late', 'PUT', 'dailyLate/2026-10-20/-l1', row(), NOBODY);
 await yes('renaming a late row', 'PUT', 'dailyLate/2026-10-15/u_p1/name', 'New name', P1);
 await yes('a practice record', 'POST', 'records', { category: 'all', date: new Date().toISOString(), id: '1798443123693', name: 'Varden', questionsAnswered: 5, score: 704.9, answers: [{ k: '10', g: 200, p: 990 }] }, NOBODY);
+const rec = (o = {}) => Object.assign({ category: 'all', date: new Date().toISOString(), id: '1798443123693', name: 'Varden', questionsAnswered: 5, score: 4200, answers: [{ k: '10', g: 200, p: 990 }] }, o);
+await yes('a practice record of 5 questions with 4,200', 'POST', 'records', rec(), NOBODY);
+await yes('a perfect practice test', 'POST', 'records', rec({ score: 5000 }), NOBODY);
+await yes('a perfect 30-question test', 'POST', 'records', rec({ score: 30000, questionsAnswered: 30 }), NOBODY);
+await no('1 question with 30,000', 'POST', 'records', rec({ score: 30000, questionsAnswered: 1 }), NOBODY);
+await no('5 questions with 5,000.1', 'POST', 'records', rec({ score: 5000.1 }), NOBODY);
+const kept = rec({ uid: 'p1' });   // the app sends the very same row again
+await yes('a practice record under its own key, signed in', 'PUT', 'records/-mine', kept, P1);
+await yes('... sent again under that key', 'PUT', 'records/-mine', kept, P1);
+await yes('... renamed', 'PUT', 'records/-mine/name', 'New name', P1);
+await yes('a practice record under its own key, signed out', 'PUT', 'records/-anon', rec(), NOBODY);
+await no('... sent again (the row is there; the app reads that as sent)', 'PUT', 'records/-anon', rec(), NOBODY);
+const test = { mode: 'estimation', score: 4200, n: 5, category: 'all', date: NOW, answers: [{ k: '10', g: 200, p: 990, a: 206 }] };
+await yes('the account copy of a practice test', 'PUT', 'users/p1/tests/-mine', test, P1);
+await yes('... sent again under that key', 'PUT', 'users/p1/tests/-mine', test, P1);
 await yes('a guess', 'POST', 'guesses/12', { g: 206, t: NOW, p: 1000, a: 206, d: true }, NOBODY);
 await yes('feedback', 'POST', 'feedback/12', { k: 'easy', t: NOW, g: 206, p: 1000, a: 206, b: 1.2, d: true }, NOBODY);
 await yes('the true average', 'PUT', 'trueAverage', { totalPoints: 1500, totalAnswers: 3 }, NOBODY);
 await yes('the account copy of a daily', 'PUT', `users/p1/daily/${today}`, { score: 2751.6, max: 5000, pts: five, guesses: G, maxes: [1000, 1000, 1000, 1000, 1000], late: true }, P1);
+// The first score of a day stands in the account too (a second device that was offline)
+const copy = (score, o = {}) => Object.assign({ score, max: 5000, pts: five, guesses: G, maxes: [1000, 1000, 1000, 1000, 1000] }, o);
+await yes('the account copy of an on-time daily', 'PUT', `users/p1/daily/${day(-1)}`, copy(3000), P1);
+await no('another score for that day', 'PUT', `users/p1/daily/${day(-1)}`, copy(4000), P1);
+await no('... or only its score', 'PUT', `users/p1/daily/${day(-1)}/score`, 4000, P1);
+await yes('the same score again, marked late', 'PUT', `users/p1/daily/${day(-1)}`, copy(3000, { late: true }), P1);
+await yes('a past day played late, in the account', 'PUT', 'users/p1/daily/2026-10-20', copy(2751.6, { late: true }), P1);
+await yes('an account\'s name', 'PUT', 'users/p1/name', 'New name', P1);
+await yes('a new account\'s name and start', 'PATCH', 'users/p1', { name: 'New name', created: NOW }, P1);
 await yes('a quiz in progress', 'PUT', `users/p1/dailyPartial/${today}`, { t: NOW, pts: five.slice(0, 2), guesses: G.slice(0, 2), maxes: [1000, 1000] }, P1);
 await yes('removing a quiz in progress', 'DELETE', `users/p1/dailyPartial/${today}`, undefined, P1);
 
