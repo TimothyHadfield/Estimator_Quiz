@@ -2,13 +2,6 @@
 
 _One entry per session, newest at the bottom, capped at 60 KB. Older entries are in `docs/archive/chat-archive.md`. The current state is in `progress.md`._
 
-## 2026-10-09 · Tim's question style; second removal pass (same chat)
-- **Asked:** Tim listed five questions he likes (snake bite deaths in India, population of South America, new Minecraft players per day, chickens eaten per year in the US, elephants in Botswana), then: "some of them are specifically designed to trick you so you're surprised by the answer. In general, I think the question should be pretty arbitrary and not designed to surprise or trick the user." No action named.
-- **Decided (Claude, under the earlier removal go):** removed 15 more questions written as surprise facts (D7 in `progress.md`). Did not add or reword questions: not authorized.
-- **Built:** backup `backups/db-full-2026-10-09-before-pass2.json`, deleted the 15 keys with `firebase database:update` (PowerShell), appended them to `docs/removed-questions-2026-10-09.csv` with reason "designed to surprise or trick".
-- **Verified how:** re-download: 1,337 left (Science 287, History 188, Industry 327, Fine Arts 181, Entertainment 354), 0 removed keys present, 0 kept keys changed, other nodes equal. phone-view WebKit 393px: a 20-question test starts, no overflow. No answers submitted.
-- **Open:** whether Tim wants new questions written in his style (recommended; thinnest categories are Fine Arts 181 and History 188); year-question scoring.
-
 ## 2026-10-09 · "Good question" button (same chat)
 - **Asked:** "build something in the cite that helps us calebrate what a good questions is by just adding a button at the bottom that says "good question"… I'm gonna calibrate it for a bit by finding the good questions and then you can let me know what type of questions we should look for."
 - **Decided (Claude):** button in the Estimation result box beside Report Question; green pill matching the existing report pill; one tap, no popup, no undo; marks saved under the question with player name (D8). Estimation mode only.
@@ -243,3 +236,9 @@ _One entry per session, newest at the bottom, capped at 60 KB. Older entries are
 - **Found:** the misclick question skipped 0 on purpose (12-17); the pad turns "." into "0.", which reads as 0. The HTML marked the owner's Questions tab as the open one, and only the script (which never ran) switched it.
 - **Decided (Claude):** 0 is asked about only when the answer is 1 or more and not a percentage; a "." is refused with the existing line. Scoring, scores and data untouched.
 - **Verified how:** newuser-check 26 (old page 5 of 7 failed), every other browser check rerun, screenshots at 393 and 1440.
+
+## 2026-12-31 · Code review fixes (builder, manager's brief)
+- **Asked:** Tim: "I want to change and improve things specifically, a code review would be good, but also something where it would actually be improved in some way aswell". Fix the review's findings, each with a test seen failing first.
+- **Found:** all ten real. The review's download saving doesn't hold for players who open practice or You (progress.md).
+- **Decided (Claude):** the year comes back on a label after 335 days; a practice test the rules truly refuse still shows "Could not save" once and isn't retried; "show on leaderboard" stretches the practice board past 100 down to your test.
+- **Mistakes caught:** two of the new checks were wrong at first (the page wasn't loaded yet on a busy laptop; a "same row again" had a new date).
