@@ -5131,8 +5131,8 @@ Population of Tokyo?, 13960000"></textarea>
                 } else if (dailyStarted(entry)) {
                     status = '<span class="archive-play">Continue</span>';
                 }
-                // This year's dates drop the year so a played row (score + squares) fits on one line
-                const label = date.slice(0, 4) === today.slice(0, 4) ? dailyLabel(date).replace(/, \d{4}$/, '') : dailyLabel(date);
+                // The last 11 months drop the year so a played row (score + squares) fits on one line
+                const label = dailyDayIndex(today) - day < 335 ?dailyLabel(date).replace(/, \d{4}$/, '') : dailyLabel(date);
                 const marks = marked.length ? `<span class="fr-marks">${marked.map(f => {
                     const row = playerDayRow(date, f.k), did = !!row, late = did && row.late;
                     return `<span class="fr-mark${did ? ' did' : ''}${late ? ' late' : ''}" title="${escapeHtml(f.name)}${late ? ' played late' : did ? ' played' : ' didn\'t play'}">${escapeHtml(f.initial)}</span>`;
